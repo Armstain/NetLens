@@ -307,6 +307,151 @@
     } catch {}
   });
 
+  // ------------------------------------------------------------ overrides
+  const overrides = new Map();
+  const MAX_OVERRIDES = 50;
+  const overrideKey = (method, url) => `${String(method || 'GET').toUpperCase()} ${absolutize(url)}`;
+
+  function findOverride(method, url) {
+    if (!overrides.size) return null;
+    return overrides.get(overrideKey(method, url)) || null;
+  }
+
+  function sanitizeOverride(raw) {
+    const r = raw || {};
+    const status = Math.round(Number(r.status));
+    const headers = {};
+    for (const k of Object.keys(r.headers || {})) headers[k] = String(r.headers[k]);
+    return {
+      method: String(r.method || 'GET').toUpperCase(),
+      url: absolutize(String(r.url || '')),
+      status: status >= 200 && status <= 599 ? status : 200,
+      statusText: String(r.statusText || ''),
+      headers,
+      body: r.body == null ? '' : String(r.body),
+    };
+  }
+
+  function overrideResponse(o) {
+    const body = o.status === 204 || o.status === 205 || o.status === 304 ? null : o.body;
+    let res;
+    try {
+      res = new Response(body, { status: o.status, statusText: o.statusText, headers: o.headers });
+    } catch {
+      res = new Response(body, { status: o.status });
+    }
+    try { Object.defineProperty(res, 'url', { value: o.url }); } catch {}
+    return res;
+  }
+
+  function overrideHeaderValue(o, name) {
+    const want = String(name).toLowerCase();
+    for (const k of Object.keys(o.headers)) if (k.toLowerCase() === want) return o.headers[k];
+    return null;
+  }
+
+  const XHR_OVERRIDE_PROPS = ['status', 'statusText', 'responseText', 'response', 'responseURL', 'getResponseHeader', 'getAllResponseHeaders'];
+
+  function xhrProtoGetter(name) {
+    for (let p = XMLHttpRequest.prototype; p; p = Object.getPrototypeOf(p)) {
+      const d = Object.getOwnPropertyDescriptor(p, name);
+      if (d) return d.get || null;
+    }
+    return null;
+  }
+
+  function clearXhrOverride(xhr) {
+    if (!xhr.__netlensOverride) return;
+    xhr.__netlensOverride = null;
+    for (const k of XHR_OVERRIDE_PROPS) { try { delete xhr[k]; } catch {} }
+  }
+
+  function applyXhrOverride(xhr, o) {
+    const state = xhrProtoGetter('readyState');
+    const rs = () => (state ? state.call(xhr) : 4);
+    const passthrough = (name, minState, value) => {
+      const get = xhrProtoGetter(name);
+      Object.defineProperty(xhr, name, {
+        configurable: true,
+        get() { return rs() >= minState ? value() : get && get.call(xhr); },
+      });
+    };
+    passthrough('status', 2, () => o.status);
+    passthrough('statusText', 2, () => o.statusText);
+    passthrough('responseURL', 2, () => o.url);
+    passthrough('responseText', 3, () => o.body);
+    passthrough('response', 4, () => {
+      if (xhr.responseType !== 'json') return o.body;
+      try { return JSON.parse(o.body); } catch { return null; }
+    });
+    const origGet = xhr.getResponseHeader;
+    const origAll = xhr.getAllResponseHeaders;
+    Object.defineProperty(xhr, 'getResponseHeader', {
+      configurable: true,
+      value(name) { return rs() >= 2 ? overrideHeaderValue(o, name) : origGet.call(xhr, name); },
+    });
+    Object.defineProperty(xhr, 'getAllResponseHeaders', {
+      configurable: true,
+      value() {
+        if (rs() < 2) return origAll.call(xhr);
+        return Object.keys(o.headers).map((k) => `${k.toLowerCase()}: ${o.headers[k]}\r\n`).join('');
+      },
+    });
+    xhr.__netlensOverride = o;
+  }
+
+  function listOverrides() {
+    return [...overrides.values()].map((o) => ({ method: o.method, url: o.url, status: o.status }));
+  }
+
+  const OVERRIDE_STORE = '__netlens_overrides';
+
+  function persistOverrides() {
+    if (overrides.size) sessionStorage.setItem(OVERRIDE_STORE, JSON.stringify([...overrides.values()]));
+    else sessionStorage.removeItem(OVERRIDE_STORE);
+  }
+
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(OVERRIDE_STORE) || '[]');
+    for (const raw of Array.isArray(saved) ? saved.slice(0, MAX_OVERRIDES) : []) {
+      const o = sanitizeOverride(raw);
+      overrides.set(overrideKey(o.method, o.url), o);
+    }
+  } catch {}
+
+  window.addEventListener('message', (event) => {
+    if (event.source !== window) return;
+    const d = event.data;
+    if (!d || d.__netlens_override !== true) return;
+    const rid = d.rid;
+    let result;
+    try {
+      if (d.op === 'set') {
+        const o = sanitizeOverride(d.override);
+        const key = overrideKey(o.method, o.url);
+        if (!overrides.has(key) && overrides.size >= MAX_OVERRIDES) {
+          throw new Error(`At most ${MAX_OVERRIDES} overrides can be active. Clear some first.`);
+        }
+        const prev = overrides.get(key);
+        overrides.set(key, o);
+        try {
+          persistOverrides();
+        } catch {
+          if (prev) overrides.set(key, prev); else overrides.delete(key);
+          throw new Error('Too large to keep across a reload. Trim the body and push again.');
+        }
+      } else if (d.op === 'clear') {
+        if (d.method || d.url) overrides.delete(overrideKey(d.method, d.url));
+        else overrides.clear();
+        try { persistOverrides(); } catch {}
+      }
+      result = { ok: true, overrides: listOverrides() };
+    } catch (err) {
+      result = { ok: false, error: (err && err.message) || String(err), overrides: listOverrides() };
+    }
+    try { window.postMessage({ __netlens_override_result: true, rid, result }, '*'); } catch {}
+  });
+
   // ---------------------------------------------------------------- fetch
   const origFetch = window.fetch;
   window.fetch = function (input, init) {
@@ -353,7 +498,8 @@
     const startedAt = Date.now();
 
     // Call through immediately  the page gets the untouched promise.
-    const promise = origFetch.apply(this, arguments);
+    const override = findOverride(method, url);
+    const promise = override ? Promise.resolve(overrideResponse(override)) : origFetch.apply(this, arguments);
 
     // DevTools lists a request the moment it is sent. The panel swaps this
     // placeholder out by id once the response is in.
@@ -369,6 +515,7 @@
       credentials,
       mode,
       redirect,
+      overridden: !!override,
       pending: true,
       status: null,
       duration: 0,
@@ -411,6 +558,7 @@
               credentials,
               mode,
               redirect,
+              overridden: !!override,
               responseHeaders,
               contentType: ct,
             };
@@ -525,6 +673,7 @@
       requestBody: m.requestBody,
       requestBodyTruncated: m.requestBodyTruncated,
       credentials: m.credentials,
+      overridden: !!m.overridden,
     };
   }
 
@@ -537,6 +686,11 @@
       meta.requestBody = serializeRequestBody(body);
       meta.requestBodyTruncated = typeof body === 'string' && body.length > MAX_BODY;
       meta.credentials = this.withCredentials ? 'include' : 'same-origin';
+      const override = findOverride(meta.method, meta.url);
+      const rt = this.responseType;
+      clearXhrOverride(this);
+      meta.overridden = !!override && (rt === '' || rt === 'text' || rt === 'json');
+      if (meta.overridden) applyXhrOverride(this, override);
 
       // loadend fires only when the server closes the connection, so without
       // a placeholder from send() time the row lags DevTools by the whole

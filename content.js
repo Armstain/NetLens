@@ -558,6 +558,35 @@
     sendBatchToPanel(data.batch);
   });
 
+  function askPage(kind, payload, timeoutMs, timeoutError, sendResponse) {
+    const rid = `r${Date.now()}_${Math.random().toString(36).slice(2)}`;
+    const resultFlag = `__netlens_${kind}_result`;
+    let timer = null;
+    let done = false;
+    const finish = (result) => {
+      if (done) return;
+      done = true;
+      window.removeEventListener('message', onResult);
+      if (timer) clearTimeout(timer);
+      try { sendResponse(result); } catch {}
+    };
+    const onResult = (event) => {
+      if (event.source !== window) return;
+      const d = event.data;
+      if (!d || d[resultFlag] !== true || d.rid !== rid) return;
+      finish(d.result);
+    };
+    window.addEventListener('message', onResult);
+    // A request that never settles would otherwise hold both this listener
+    // and the sendResponse channel open for the life of the page.
+    timer = setTimeout(() => finish({ ok: false, error: timeoutError }), timeoutMs);
+    try {
+      window.postMessage({ [`__netlens_${kind}`]: true, rid, ...payload }, '*');
+    } catch (err) {
+      finish({ ok: false, error: String((err && err.message) || err) });
+    }
+  }
+
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     if (!msg) return;
     // Any message from the panel proves it is listening, so resume sending
@@ -572,31 +601,11 @@
       return;
     }
     if (msg.type === 'netlens:replay') {
-      const rid = `r${Date.now()}_${Math.random().toString(36).slice(2)}`;
-      let timer = null;
-      let done = false;
-      const finish = (result) => {
-        if (done) return;
-        done = true;
-        window.removeEventListener('message', onResult);
-        if (timer) clearTimeout(timer);
-        try { sendResponse(result); } catch {}
-      };
-      const onResult = (event) => {
-        if (event.source !== window) return;
-        const d = event.data;
-        if (!d || d.__netlens_replay_result !== true || d.rid !== rid) return;
-        finish(d.result);
-      };
-      window.addEventListener('message', onResult);
-      // A request that never settles would otherwise hold both this listener
-      // and the sendResponse channel open for the life of the page.
-      timer = setTimeout(() => finish({ ok: false, error: 'Replay timed out after 30s' }), 30000);
-      try {
-        window.postMessage({ __netlens_replay: true, rid, req: msg.req || {} }, '*');
-      } catch (err) {
-        finish({ ok: false, error: String((err && err.message) || err) });
-      }
+      askPage('replay', { req: msg.req || {} }, 30000, 'Replay timed out after 30s', sendResponse);
+      return true;
+    }
+    if (msg.type === 'netlens:override') {
+      askPage('override', { op: msg.op, override: msg.override, method: msg.method, url: msg.url }, 5000, 'The page did not answer', sendResponse);
       return true;
     }
     if (msg.type === 'netlens:clear') {
