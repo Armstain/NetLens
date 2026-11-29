@@ -1760,6 +1760,13 @@
     if (d.responseSize) dur.title = fmtSize(d.responseSize);
 
     head.append(method, path, status, dur);
+    if (d.overridden) {
+      const ovr = document.createElement('span');
+      ovr.className = 'ovr-tag';
+      ovr.textContent = 'OVR';
+      ovr.title = 'Response came from a NetLens override, not the server';
+      status.before(ovr);
+    }
     row.appendChild(head);
 
     const detail = document.createElement('div');
@@ -2003,6 +2010,225 @@
     tabs.firstChild.click();
   }
 
+  const OVERRIDE_SKIP_HEADERS = /^(content-length|content-encoding|transfer-encoding|set-cookie)$/i;
+
+  function buildOverride(d, target) {
+    const box = document.createElement('section');
+    box.className = 'ovr';
+
+    const head = document.createElement('div');
+    head.className = 'ovr-head';
+    const title = document.createElement('span');
+    title.className = 'ovr-title';
+    title.textContent = 'Response override';
+    const badge = document.createElement('span');
+    badge.className = 'ovr-badge';
+    badge.hidden = true;
+    head.append(title, badge);
+
+    const desc = document.createElement('p');
+    desc.className = 'ovr-desc';
+    desc.textContent = 'The page receives this instead of the server response for the method + URL above. Stays on in this tab until removed or the tab closes.';
+
+    const line = document.createElement('div');
+    line.className = 'ovr-line';
+    const statusLabel = document.createElement('label');
+    statusLabel.className = 'ovr-status';
+    const statusText = document.createElement('span');
+    statusText.textContent = 'Status';
+    const statusEl = document.createElement('input');
+    statusEl.type = 'number';
+    statusEl.min = '200';
+    statusEl.max = '599';
+    statusEl.inputMode = 'numeric';
+    statusLabel.append(statusText, statusEl);
+    const sourceEl = document.createElement('span');
+    sourceEl.className = 'ovr-source';
+    line.append(statusLabel, sourceEl);
+
+    const bodyEl = document.createElement('textarea');
+    bodyEl.className = 'replay-field';
+    bodyEl.rows = 9;
+    bodyEl.spellcheck = false;
+    bodyEl.setAttribute('aria-label', 'Override response body');
+
+    const warn = document.createElement('div');
+    warn.className = 'replay-warn';
+    warn.hidden = true;
+
+    const actions = document.createElement('div');
+    actions.className = 'replay-actions';
+    const pushBtn = document.createElement('button');
+    pushBtn.className = 'replay-send';
+    pushBtn.type = 'button';
+    pushBtn.textContent = 'Push & reload';
+    pushBtn.title = 'Arm this response and reload the page so it shows up';
+    const fmtBtn = document.createElement('button');
+    fmtBtn.className = 'btn-ghost';
+    fmtBtn.type = 'button';
+    fmtBtn.textContent = 'Format';
+    const resetBtn = document.createElement('button');
+    resetBtn.className = 'btn-ghost';
+    resetBtn.type = 'button';
+    resetBtn.textContent = 'Reset';
+    actions.append(pushBtn, fmtBtn, resetBtn);
+
+    const out = document.createElement('div');
+    out.className = 'replay-result';
+
+    const active = document.createElement('div');
+    active.className = 'ovr-active';
+    active.hidden = true;
+
+    let headers = {};
+    let sourceStatus = { status: 0, statusText: '' };
+    let dirty = false;
+    let lastSource = { src: d, label: 'captured response' };
+
+    const validate = () => {
+      const t = bodyEl.value.trim();
+      let bad = false;
+      if (t && (t[0] === '{' || t[0] === '[') && t.length < 200000) {
+        try { JSON.parse(t); } catch { bad = true; }
+      }
+      warn.hidden = !bad;
+      warn.textContent = bad ? '⚠ Not valid JSON. The page will get it exactly as typed.' : '';
+    };
+
+    bodyEl.addEventListener('input', () => { dirty = true; validate(); });
+    statusEl.addEventListener('input', () => { dirty = true; });
+    box.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        e.preventDefault();
+        e.stopPropagation();
+        pushBtn.click();
+      }
+    });
+
+    const seed = (src, label, force) => {
+      if (dirty && !force) return;
+      lastSource = { src, label };
+      dirty = false;
+      headers = {};
+      for (const [k, v] of Object.entries(src.responseHeaders || {})) {
+        if (!OVERRIDE_SKIP_HEADERS.test(k)) headers[k] = v;
+      }
+      statusEl.value = String(src.status >= 200 && src.status <= 599 ? src.status : 200);
+      sourceStatus = { status: Number(statusEl.value), statusText: src.statusText || '' };
+      const body = usableBody(src.responseBody) || '';
+      bodyEl.value = prettyJson(body) || body;
+      sourceEl.textContent = `from ${label}`;
+      sourceEl.classList.toggle('warn', !!src.truncated);
+      if (src.truncated) sourceEl.textContent += ' · clipped at capture';
+      validate();
+    };
+
+    const renderActive = (list) => {
+      const items = list || [];
+      badge.hidden = !items.length;
+      badge.textContent = `${items.length} active`;
+      active.hidden = !items.length;
+      if (!items.length) { active.replaceChildren(); return; }
+      const rows = items.map((o) => {
+        const row = document.createElement('div');
+        row.className = 'ovr-item';
+        const m = document.createElement('span');
+        m.className = `method m-${o.method.toLowerCase()}`;
+        m.textContent = o.method;
+        const u = document.createElement('span');
+        u.className = 'ovr-item-url';
+        u.textContent = pathOf(o.url);
+        u.title = o.url;
+        const st = document.createElement('span');
+        st.className = 'ovr-item-status';
+        st.textContent = String(o.status);
+        const rm = document.createElement('button');
+        rm.className = 'ovr-item-remove';
+        rm.type = 'button';
+        rm.textContent = '×';
+        rm.title = 'Remove and reload';
+        rm.setAttribute('aria-label', `Remove override for ${o.method} ${o.url}`);
+        rm.addEventListener('click', () => {
+          ask({ op: 'clear', method: o.method, url: o.url }, (res) => {
+            if (res.ok) chrome.tabs.reload(currentTabId);
+          });
+        });
+        row.append(m, u, st, rm);
+        return row;
+      });
+      const foot = document.createElement('div');
+      foot.className = 'ovr-active-foot';
+      const label = document.createElement('span');
+      label.textContent = 'Active in this tab';
+      const clearBtn = document.createElement('button');
+      clearBtn.className = 'btn-ghost danger';
+      clearBtn.type = 'button';
+      clearBtn.textContent = 'Remove all & reload';
+      clearBtn.addEventListener('click', () => {
+        ask({ op: 'clear' }, (res) => {
+          if (res.ok) chrome.tabs.reload(currentTabId);
+        });
+      });
+      foot.append(label, clearBtn);
+      active.replaceChildren(foot, ...rows);
+    };
+
+    const ask = (msg, cb) => {
+      if (currentTabId == null) return;
+      chrome.tabs.sendMessage(currentTabId, { type: 'netlens:override', ...msg }, (res) => {
+        if (chrome.runtime.lastError || !res) {
+          pushBtn.disabled = false;
+          pushBtn.textContent = 'Push & reload';
+          out.replaceChildren(replayNote(`⚠ ${REPLAY_UNREACHABLE}`, 'replay-error'));
+          return;
+        }
+        renderActive(res.overrides);
+        if (!res.ok) {
+          pushBtn.disabled = false;
+          pushBtn.textContent = 'Push & reload';
+          out.replaceChildren(replayNote(`⚠ ${res.error}`, 'replay-error'));
+        } else {
+          out.replaceChildren();
+        }
+        if (cb) cb(res);
+      });
+    };
+
+    pushBtn.addEventListener('click', () => {
+      const t = target();
+      if (!t.url || pushBtn.disabled) return;
+      pushBtn.disabled = true;
+      pushBtn.textContent = 'Reloading…';
+      ask({
+        op: 'set',
+        override: {
+          method: t.method,
+          url: t.url,
+          status: Number(statusEl.value) || 200,
+          statusText: Number(statusEl.value) === sourceStatus.status ? sourceStatus.statusText : '',
+          headers,
+          body: bodyEl.value,
+        },
+      }, (res) => {
+        if (res.ok) chrome.tabs.reload(currentTabId);
+      });
+    });
+    fmtBtn.addEventListener('click', () => {
+      const pretty = prettyJson(bodyEl.value);
+      if (pretty) bodyEl.value = pretty;
+      validate();
+    });
+    resetBtn.addEventListener('click', () => seed(lastSource.src, lastSource.label, true));
+
+    box.append(head, desc, line, bodyEl, warn, actions, out, active);
+    seed(d, 'captured response', true);
+    return {
+      el: box,
+      seed,
+      refresh: () => ask({ op: 'list' }),
+    };
+  }
+
   function buildReplay(container, d) {
     const wrap = document.createElement('details');
     wrap.className = 'replay';
@@ -2135,12 +2361,13 @@
           return;
         }
         renderReplayResult(out, res, d, payload.headers);
+        if (res.ok) override.seed(res, 'replay response');
       });
     };
     sendBtn.addEventListener('click', send);
 
     const fmtBtn = document.createElement('button');
-    fmtBtn.className = 'copy-btn';
+    fmtBtn.className = 'btn-ghost';
     fmtBtn.type = 'button';
     fmtBtn.textContent = 'Format';
     fmtBtn.addEventListener('click', () => {
@@ -2150,7 +2377,7 @@
     });
 
     const resetBtn = document.createElement('button');
-    resetBtn.className = 'copy-btn';
+    resetBtn.className = 'btn-ghost';
     resetBtn.type = 'button';
     resetBtn.textContent = 'Reset';
     resetBtn.addEventListener('click', reset);
@@ -2183,7 +2410,9 @@
     if (d.requestBodyTruncated) {
       inner.appendChild(replayNote('⚠ Captured body hit the capture limit and is clipped — sending it will not match the original.'));
     }
-    inner.append(actions, out);
+    const override = buildOverride(d, () => ({ method: methodEl.value || 'GET', url: urlEl.value.trim() }));
+    inner.append(actions, out, override.el);
+    wrap.addEventListener('toggle', () => { if (wrap.open) override.refresh(); });
     container.appendChild(wrap);
 
     reset();
