@@ -83,4 +83,27 @@ assert.ok(!lib.originAllowed('https://evil.example'));
 assert.ok(!lib.originAllowed('null'));
 assert.ok(!lib.originAllowed(undefined));
 
+// ---------------------------------------------------------------- overrides
+
+assert.strictEqual(lib.summarize(req({ overridden: true })).overridden, true);
+assert.strictEqual('overridden' in lib.summarize(req()), false);
+
+// Template fields carry over, args win, and framing headers are dropped since the
+// edited body no longer matches the captured length or encoding.
+{
+  const o = lib.overrideFrom(
+    req({ responseBody: '{"a":1}', responseHeaders: { 'content-type': 'application/json', 'Content-Length': '7', 'content-encoding': 'gzip' } }),
+    { status: 500, headers: { 'x-test': '1' } }
+  );
+  assert.deepStrictEqual(o, {
+    method: 'GET', url: 'https://x.com/api/a', status: 500,
+    headers: { 'content-type': 'application/json', 'x-test': '1' }, body: '{"a":1}',
+  });
+}
+assert.strictEqual(lib.overrideFrom(req({ responseBody: '[1,2]' }), {}).body, '[1,2]');
+assert.strictEqual(lib.overrideFrom(req({ responseBody: 'x', truncated: true }), { body: 'y' }).body, 'y');
+assert.throws(() => lib.overrideFrom(req({ responseBody: 'x', truncated: true }), {}), /clipped/);
+assert.throws(() => lib.overrideFrom(req({ responseBody: '[image/png]' }), {}), /no usable body/);
+assert.strictEqual(lib.overrideFrom(null, { url: 'https://x.com/b', body: '' }).status, 200);
+
 console.log('test_mcp: all passed');

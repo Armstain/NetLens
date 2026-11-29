@@ -298,6 +298,56 @@ tool('replay_request', {
   return { tab, original: { id: entry.id, status: entry.status }, replay: shaped };
 });
 
+tool('override_response', {
+  title: 'Override a response in the page',
+  description: 'Make the page receive a substituted response for its own fetch/XHR calls to one method + URL, without touching the server, so you can see how the UI handles different data, errors or empty states. By default the tab reloads so the page fetches again and shows the result. It stays active in that tab across reloads until clear_overrides is called or the tab closes. Pass op "list" to see active overrides. Off unless the user has enabled "Allow response overrides" in NetLens settings.',
+  inputSchema: {
+    tab_id: tabIdArg,
+    op: z.enum(['set', 'list']).optional().describe('Default "set".'),
+    id: z.union([z.number(), z.string()]).optional().describe('Captured entry from list_requests to use as the template for method, URL, status, headers and body.'),
+    url: z.string().optional().describe('URL to match. Required when no id is given.'),
+    method: z.string().optional().describe('Method to match. Default GET or the template\'s.'),
+    status: z.number().int().min(200).max(599).optional().describe('Response status. Default the template\'s, else 200.'),
+    headers: z.record(z.string()).optional().describe('Response headers merged over the template\'s.'),
+    body: z.string().optional().describe('Response body. Default the template\'s captured body.'),
+    reload: z.boolean().optional().describe('Reload the tab after arming so the page picks it up. Default true.'),
+  },
+  annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+}, async (a) => {
+  if (a.op === 'list') {
+    const res = await callExtension('override', { tabId: a.tab_id, op: 'list' });
+    return { tab: res.tab, overrides: res.overrides };
+  }
+  let entry = null;
+  let tab = null;
+  if (a.id != null) {
+    ({ tab, entry } = await findEntry(a.tab_id, a.id));
+    if (entry.kind !== 'fetch' && entry.kind !== 'xhr') throw new Error('Only fetch/XHR responses can be overridden.');
+  }
+  const url = a.url || (entry && entry.url);
+  if (!url) throw new Error('Pass an id from list_requests or a url.');
+  const override = lib.overrideFrom(entry, a);
+  const res = await callExtension('override', { tabId: tab ? tab.id : a.tab_id, op: 'set', override, reload: a.reload !== false });
+  if (!res || !res.ok) throw new Error((res && res.error) || 'Override failed');
+  return { tab: res.tab, reloaded: res.reloaded, armed: { method: override.method, url: override.url, status: override.status }, overrides: res.overrides };
+});
+
+tool('clear_overrides', {
+  title: 'Clear response overrides',
+  description: 'Remove response overrides set with override_response. Pass method and url to clear one, or neither to clear all for the tab. Reloads the tab by default so the page shows real data again.',
+  inputSchema: {
+    tab_id: tabIdArg,
+    url: z.string().optional(),
+    method: z.string().optional(),
+    reload: z.boolean().optional().describe('Default true.'),
+  },
+  annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+}, async (a) => {
+  const res = await callExtension('override', { tabId: a.tab_id, op: 'clear', method: a.url ? (a.method || 'GET') : undefined, url: a.url, reload: a.reload !== false });
+  if (!res || !res.ok) throw new Error((res && res.error) || 'Clear failed');
+  return { tab: res.tab, reloaded: res.reloaded, overrides: res.overrides };
+});
+
 tool('get_page_styles', {
   title: 'Get page fonts and colours',
   description: 'Scan a tab\'s page for the fonts and colours in use, with usage counts and the sizes and weights each font family appears at.',

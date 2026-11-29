@@ -513,6 +513,7 @@
     token: document.getElementById('setMcpToken'),
     port: document.getElementById('setMcpPort'),
     replay: document.getElementById('setMcpReplay'),
+    override: document.getElementById('setMcpOverride'),
     status: document.getElementById('setMcpStatus'),
     servers: document.getElementById('setMcpServers'),
   };
@@ -543,6 +544,7 @@
         token: mcpEls.token.value.trim(),
         port: Number(mcpEls.port.value) || 17373,
         allowReplay: mcpEls.replay.checked,
+        allowOverride: mcpEls.override.checked,
       };
       chrome.storage.local.set({ netlensMcp: mcpSettings });
     };
@@ -553,6 +555,7 @@
         mcpEls.token.value = mcpSettings.token || '';
         mcpEls.port.value = String(mcpSettings.port || 17373);
         mcpEls.replay.checked = !!mcpSettings.allowReplay;
+        mcpEls.override.checked = !!mcpSettings.allowOverride;
       });
       chrome.runtime.sendMessage({ type: 'netlens:mcp:getStatus' }, (res) => {
         if (!chrome.runtime.lastError && res) showMcpStatus(res);
@@ -563,6 +566,7 @@
     });
     mcpEls.enabled.addEventListener('change', saveMcp);
     mcpEls.replay.addEventListener('change', saveMcp);
+    mcpEls.override.addEventListener('change', saveMcp);
     // 'change', not 'input': each save restarts the connection.
     mcpEls.token.addEventListener('change', saveMcp);
     mcpEls.port.addEventListener('change', saveMcp);

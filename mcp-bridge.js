@@ -14,7 +14,7 @@
 
 const MCP_KEY = 'netlensMcp';
 const MCP_ALARM = 'netlens-mcp-reconnect';
-const MCP_DEFAULTS = { enabled: false, port: 17373, token: '', allowReplay: false };
+const MCP_DEFAULTS = { enabled: false, port: 17373, token: '', allowReplay: false, allowOverride: false };
 const MCP_PORT_SPAN = 15; // keep in sync with PORT_SPAN in mcp/server.js
 const MCP_PING_MS = 20000; // keeps Chrome's MV3 service worker alive while connected
 const MCP_RETRY_MIN_MS = 3000;
@@ -32,6 +32,7 @@ function mcpNormalize(raw) {
   s.token = String(s.token || '').trim();
   s.enabled = !!s.enabled;
   s.allowReplay = !!s.allowReplay;
+  s.allowOverride = !!s.allowOverride;
   return s;
 }
 
@@ -232,6 +233,15 @@ async function mcpHandle(cmd, args) {
       throw new Error('Replay is turned off. The user can enable "Allow replay" under AI access (MCP) in NetLens settings.');
     }
     return mcpAskTab(tab.id, { type: 'netlens:replay', req: args.req || {} });
+  }
+  if (cmd === 'override') {
+    const s = await mcpSettings();
+    if (!s.allowOverride && args.op === 'set') {
+      throw new Error('Response overrides are turned off. The user can enable "Allow response overrides" under AI access (MCP) in NetLens settings.');
+    }
+    const res = await mcpAskTab(tab.id, { type: 'netlens:override', op: args.op, override: args.override, method: args.method, url: args.url });
+    if (res && res.ok && args.reload && args.op !== 'list') await chrome.tabs.reload(tab.id);
+    return { tab: mcpTabInfo(tab), reloaded: !!(res && res.ok && args.reload && args.op !== 'list'), ...res };
   }
   throw new Error(`Unknown command: ${cmd}`);
 }

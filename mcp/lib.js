@@ -102,6 +102,7 @@ function summarize(d) {
   };
   if (d.error) out.error = d.error;
   if (d.aborted) out.aborted = true;
+  if (d.overridden) out.overridden = true;
   return out;
 }
 
@@ -216,7 +217,34 @@ function originAllowed(origin) {
   return typeof origin === 'string' && /^(chrome|moz)-extension:\/\/[a-z0-9-]+$/i.test(origin);
 }
 
+const OVERRIDE_SKIP_HEADERS = /^(content-length|content-encoding|transfer-encoding|set-cookie)$/i;
+const RESPONSE_PLACEHOLDER = /^\[[a-z][^\]\n"]*\]$/i;
+
+function overrideFrom(entry, a) {
+  const e = entry || {};
+  const headers = {};
+  for (const [k, v] of Object.entries({ ...(e.responseHeaders || {}), ...(a.headers || {}) })) {
+    if (!OVERRIDE_SKIP_HEADERS.test(k)) headers[k] = String(v);
+  }
+  let body = a.body;
+  if (body === undefined) {
+    const captured = typeof e.responseBody === 'string' ? e.responseBody : '';
+    if (e.truncated) throw new Error('The captured body was clipped at capture time. Pass body explicitly.');
+    if (e.pending || RESPONSE_PLACEHOLDER.test(captured)) throw new Error('The captured entry has no usable body. Pass body explicitly.');
+    body = captured;
+  }
+  const status = a.status || (e.status >= 200 && e.status <= 599 ? e.status : 200);
+  return {
+    method: String(a.method || e.method || 'GET').toUpperCase(),
+    url: a.url || e.url,
+    status,
+    headers,
+    body,
+  };
+}
+
 module.exports = {
+  overrideFrom,
   SECRET_HEADERS, REDACTED, redactHeaders, clip, buildMatcher, dedupe,
   summarize, filterEntries, statusMatches, buildCurl, detail,
   proof, safeEqual, newNonce, originAllowed,
