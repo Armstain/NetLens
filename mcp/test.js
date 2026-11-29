@@ -23,6 +23,8 @@ const BUFFER = [
   { id: 2, kind: 'fetch', method: 'GET', url: 'https://app.test/api/me', status: 401, startedAt: 2 },
 ];
 
+const overrideCalls = [];
+
 function connectFakeExtension(origin, token = TOKEN) {
   return new Promise((resolve, reject) => {
     const ws = new WebSocket(`ws://127.0.0.1:${PORT}`, { origin });
@@ -42,7 +44,11 @@ function connectFakeExtension(origin, token = TOKEN) {
         let result;
         if (msg.cmd === 'tabs') result = [TAB];
         else if (msg.cmd === 'dump') result = { tab: TAB, buffer: BUFFER };
-        else if (msg.cmd === 'replay') {
+        else if (msg.cmd === 'override') {
+          overrideCalls.push(msg.args);
+          const o = msg.args.override;
+          result = { tab: TAB, ok: true, reloaded: !!msg.args.reload, overrides: o ? [{ method: o.method, url: o.url, status: o.status }] : [] };
+        } else if (msg.cmd === 'replay') {
           ws.send(JSON.stringify({ type: 'result', id: msg.id, ok: false, error: 'Replay is turned off.' }));
           return;
         }
@@ -77,7 +83,7 @@ const waitFor = async (fn) => {
   try {
     const { tools } = await client.listTools();
     assert.deepStrictEqual(tools.map((t) => t.name).sort(),
-      ['get_page_styles', 'get_request', 'list_requests', 'list_tabs', 'netlens_status', 'replay_request']);
+      ['clear_overrides', 'get_page_styles', 'get_request', 'list_requests', 'list_tabs', 'netlens_status', 'override_response', 'replay_request']);
 
     // Before the extension connects, tools explain how to connect it.
     const early = await call('list_requests');
@@ -113,6 +119,26 @@ const waitFor = async (fn) => {
 
     const replay = await call('replay_request', { id: 1 });
     assert.ok(replay.isError && /turned off/.test(replay.body));
+
+    // An override built from a captured entry keeps its method and URL, takes
+    // the new status and body, and reloads the tab unless told not to.
+    const armed = JSON.parse((await call('override_response', { id: 1, status: 500, body: '{"error":true}' })).body);
+    assert.deepStrictEqual(armed.armed, { method: 'POST', url: 'https://app.test/api/transfer/search', status: 500 });
+    assert.strictEqual(armed.reloaded, true);
+    const sent = overrideCalls.at(-1);
+    assert.strictEqual(sent.op, 'set');
+    assert.strictEqual(sent.override.body, '{"error":true}');
+    assert.strictEqual(sent.reload, true);
+
+    await call('override_response', { url: 'https://app.test/api/me', body: '{}', reload: false });
+    assert.strictEqual(overrideCalls.at(-1).reload, false);
+    assert.strictEqual(overrideCalls.at(-1).override.method, 'GET');
+
+    const noTarget = await call('override_response', { body: '{}' });
+    assert.ok(noTarget.isError && /id from list_requests or a url/.test(noTarget.body));
+
+    await call('clear_overrides', {});
+    assert.deepStrictEqual([overrideCalls.at(-1).op, overrideCalls.at(-1).url], ['clear', undefined]);
 
     ws.close();
     console.log('mcp e2e: all passed');
