@@ -1,15 +1,48 @@
 {
-  "name": "netlens-mcp",
+  "name": "@armstain/netlens-mcp",
   "version": "0.1.0",
-  "description": "MCP server that lets AI agents read what the NetLens extension captured",
+  "description": "MCP server that lets AI agents read what the NetLens browser extension captured: API calls, sockets, console logs and page styles",
   "license": "MIT",
+  "homepage": "https://github.com/Armstain/NetLens#ai-access-mcp",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Armstain/NetLens.git",
+    "directory": "mcp"
+  },
+  "bugs": {
+    "url": "https://github.com/Armstain/NetLens/issues"
+  },
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "netlens",
+    "network",
+    "api",
+    "devtools",
+    "browser-extension",
+    "claude",
+    "cursor"
+  ],
   "main": "server.js",
-  "bin": { "netlens-mcp": "server.js" },
-  "engines": { "node": ">=18" },
+  "bin": {
+    "netlens-mcp": "server.js"
+  },
+  "files": [
+    "server.js",
+    "lib.js"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "start": "node server.js",
     "token": "node server.js --token",
-    "test": "node test.js"
+    "test": "node test.js",
+    "prepublishOnly": "npm test"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.1",

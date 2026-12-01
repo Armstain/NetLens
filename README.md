@@ -54,23 +54,24 @@ Let the AI agent in your editor read NetLens's captures, so it can look up the n
 The `mcp/` folder has a small [MCP](https://modelcontextprotocol.io) server. Your AI client starts it, and the extension connects to it on `127.0.0.1` only:
 
 ```
-AI client ──stdio──▶ mcp/server.js ◀──ws://127.0.0.1:17373── NetLens extension
+AI client ──stdio──▶ netlens-mcp ◀──ws://127.0.0.1:17373── NetLens extension
 ```
 
-**Setup**
+**Setup** (Node 18 or newer)
 
-1. Install the server and print its token:
+1. Print the server's token. The first run creates it:
    ```sh
-   cd mcp && npm install
-   node server.js --token
+   npx -y @armstain/netlens-mcp --token
    ```
-2. Register it with your AI client, using the absolute path to `server.js`:
-   - Claude Code: `claude mcp add netlens -- node /path/to/NetLens/mcp/server.js`
+2. Register the server with your AI client:
+   - Claude Code: `claude mcp add netlens -- npx -y @armstain/netlens-mcp`
    - Cursor, Claude Desktop and others:
      ```json
-     { "mcpServers": { "netlens": { "command": "node", "args": ["/path/to/NetLens/mcp/server.js"] } } }
+     { "mcpServers": { "netlens": { "command": "npx", "args": ["-y", "@armstain/netlens-mcp"] } } }
      ```
 3. In NetLens, go to **Settings → AI access (MCP)**, turn it on and paste the token. It shows **● connected** once your AI client is running.
+
+To run it from a checkout instead, `cd mcp && npm install`, then use `node /path/to/NetLens/mcp/server.js` in place of `npx -y @armstain/netlens-mcp` above.
 
 **Tools**
 
