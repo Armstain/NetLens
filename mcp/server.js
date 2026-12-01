@@ -158,12 +158,19 @@ function onConnection(ws) {
   });
 }
 
+// How the user can print the token again: through npx when this copy was
+// installed from npm, or straight from the checkout otherwise.
+function tokenCommand() {
+  if (__dirname.split(path.sep).includes('node_modules')) return 'npx -y @armstain/netlens-mcp --token';
+  return `node ${path.join(__dirname, 'server.js')} --token`;
+}
+
 function notConnectedMessage() {
   if (bindError) return bindError;
   return [
     'The NetLens extension is not connected.',
     'In the browser: open the NetLens side panel → Settings (gear) → "AI access (MCP)",',
-    `turn it on, and paste this server's token (run \`node ${path.join(__dirname, 'server.js')} --token\`).`,
+    `turn it on, and paste this server's token (run \`${tokenCommand()}\`).`,
     `The base port there must be ${BASE_PORT} (this server listens on ${port || 'no port yet'}). The extension retries every few seconds.`,
   ].join(' ');
 }
