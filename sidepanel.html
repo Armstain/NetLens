@@ -12,7 +12,6 @@
       <span class="pulse" id="pulse" title="Capture activity"></span>
       <span class="brand-name">NetLens</span>
       <span class="version" id="version"></span>
-      <span class="count" id="count">0</span>
     </div>
     <div class="controls">
       <button id="revealBtn" class="icon-btn" title="Reveal API source: click a value on the page to see which response it came from" aria-label="Reveal API Source"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><ellipse cx="16" cy="5" rx="6" ry="2.5"/><path d="M10 5v6c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5V5"/><path d="M10 8c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5"/><path d="M3 11l4.5 10.5 1.6-4.4 4.4-1.6z"/></svg></button>
@@ -28,6 +27,7 @@
 
   <div class="filterbar">
     <input id="filter" type="text" placeholder="Filter by URL, method, message, or /regex/…" autocomplete="off" spellcheck="false" />
+    <span class="count" id="count" title="Requests shown / captured in this tab">0</span>
     <div class="scope-group" role="tablist" aria-label="Filter scope">
       <button type="button" class="scope-btn active" data-scope="all">All</button>
       <button type="button" class="scope-btn" data-scope="api">API</button>
