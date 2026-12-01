@@ -59,7 +59,13 @@ function matchDateText(dateObj, text) {
     dateObj.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }),
     dateObj.toLocaleDateString('en-US', { year: 'numeric', month: '2-digit', day: '2-digit' }),
   ].map(s => normalizeText(s));
-  return parts.some(p => norm.includes(p) || p.includes(norm));
+  return parts.some(p => norm.includes(p));
+}
+
+function endsAtBoundary(long, short) {
+  if (short.length < 6 || !long.endsWith(short)) return false;
+  if (long.length === short.length || short[0] === '/') return true;
+  return /[/=#?:]/.test(long[long.length - short.length - 1]);
 }
 
 // React Server Components "flight" payload (Next.js App Router `?_rsc=`
@@ -213,13 +219,13 @@ function findContainerDataSources(context, entries, options = {}) {
 
   const contributingRequests = Array.from(requestMap.values()).map(group => {
     const count = group.matchedFields.length;
-    const hasHigh = group.matchedFields.some(f => f.confidence === 'High');
-    const confidence = (count >= 2 || hasHigh) ? 'High' : (count === 1 ? group.matchedFields[0].confidence : 'Low');
-    const avgScore = group.matchedFields.reduce((sum, f) => sum + f.confidenceScore, 0) / (count || 1);
+    const best = Math.max(0, ...group.matchedFields.map(f => f.confidenceScore));
+    const strong = group.matchedFields.filter(f => f.confidenceScore >= 60).length;
+    const score = Math.min(99, best + (strong >= 2 ? 10 : 0));
     return {
       ...group,
-      confidence,
-      confidenceScore: Math.min(99, Math.round(avgScore + (count > 1 ? 15 : 0))),
+      confidence: score >= 80 ? 'High' : (score >= 60 ? 'Medium' : 'Low'),
+      confidenceScore: score,
       matchCount: count,
     };
   }).sort((a, b) => b.matchCount - a.matchCount || b.confidenceScore - a.confidenceScore);
@@ -271,6 +277,7 @@ function findDataSources(context, entries, options = {}) {
   const cleanTarget = normTarget.replace(/\.{3}$|…$/, '').trim();
   const firstLineTarget = normalizeText(targetText.split(/[\r\n]+/)[0] || '').replace(/\.{3}$|…$/, '').trim();
   const targetNum = extractNumeric(targetText);
+  const weakTarget = cleanTarget.length <= 2 || (targetNum !== null && Math.abs(targetNum) < 1000);
   const targetAttributes = context.attributes || {};
   const nearbyText = normalizeText(context.nearbyText || '');
   const containerTexts = Array.isArray(context.containerTexts) ? context.containerTexts : [];
@@ -318,84 +325,65 @@ function findDataSources(context, entries, options = {}) {
       let reason = null;
       let details = '';
       let displayedValue = targetText;
+      let weak = weakTarget;
+      const consider = (s, r, d, shown, isWeak) => {
+        if (s <= score) return;
+        score = s;
+        reason = r;
+        details = d;
+        displayedValue = shown === undefined ? targetText : shown;
+        weak = r !== 'attribute-match' && (weakTarget || !!isWeak);
+      };
+      const pNorm = normalizeText(prim.strVal);
 
-      // Exact match
       if (targetText && (prim.strVal === targetText || (typeof prim.value === 'string' && prim.value === targetText))) {
-        score = targetText.length > 2 ? 90 : 55;
-        if (targetNum !== null && targetNum < 1000) {
-          score = 65;
-        }
-        reason = 'exact-value';
-        details = 'Exact value match';
+        consider(90, 'exact-value', 'Exact value match');
       }
-      // Numeric normalization match (with financial 2-decimal rounding tolerance)
-      else if (targetNum !== null && prim.numVal !== null && (
+      if (targetNum !== null && prim.numVal !== null && (
         Math.abs(targetNum - prim.numVal) < 0.01 ||
         Math.abs(Math.round(targetNum * 100) - Math.round(prim.numVal * 100)) <= 1
       )) {
-        score = 60;
-        reason = 'numeric-match';
-        details = `Numeric match (${prim.numVal} ↔ ${targetText})`;
+        consider(60, 'numeric-match', `Numeric match (${prim.numVal} ↔ ${targetText})`);
       }
-      // Normalized text match
-      else if (normTarget && normalizeText(prim.strVal) === normTarget) {
-        score = 75;
-        reason = 'normalized-value';
-        details = 'Normalized text match';
+      if (normTarget && pNorm === normTarget) {
+        consider(80, 'normalized-value', 'Normalized text match');
+      } else if (firstLineTarget && pNorm === firstLineTarget) {
+        consider(75, 'normalized-value', 'Normalized match on the first line');
       }
-      // Normalized text match (full or first line)
-      else if (normTarget && (normalizeText(prim.strVal) === normTarget || (firstLineTarget && normalizeText(prim.strVal) === firstLineTarget))) {
-        score = 80;
-        reason = 'normalized-value';
-        details = 'Normalized text match';
-      }
-      // Substring / prefix / truncated match for non-trivial strings (length >= 5)
-      else if (typeof prim.value === 'string' && prim.value.trim().length >= 5 && (cleanTarget.length >= 5 || firstLineTarget.length >= 5)) {
-        const pNorm = normalizeText(prim.strVal);
+      if (typeof prim.value === 'string' && prim.value.trim().length >= 5 && (cleanTarget.length >= 5 || firstLineTarget.length >= 5)) {
         const searchTarget = cleanTarget.length >= 5 ? cleanTarget : firstLineTarget;
         if (pNorm.includes(searchTarget) || searchTarget.includes(pNorm)) {
-          score = 75;
-          reason = 'normalized-value';
-          details = `Substring match ("${searchTarget}" ↔ "${prim.strVal}")`;
+          consider(70, 'normalized-value', `Substring match ("${searchTarget}" ↔ "${prim.strVal}")`);
         }
       }
-      // Boolean match
-      else if (typeof prim.value === 'boolean' && matchBooleanText(prim.value, targetText)) {
-        score = 70;
-        reason = 'normalized-value';
-        details = `Boolean representation (${prim.value} ↔ "${targetText}")`;
+      if (typeof prim.value === 'boolean' && matchBooleanText(prim.value, targetText)) {
+        consider(70, 'normalized-value', `Boolean representation (${prim.value} ↔ "${targetText}")`, undefined, true);
       }
-      // Date match
-      else if (prim.dateVal && matchDateText(prim.dateVal, targetText)) {
-        score = 75;
-        reason = 'normalized-value';
-        details = `Formatted date (${prim.strVal} ↔ "${targetText}")`;
+      if (prim.dateVal && matchDateText(prim.dateVal, targetText)) {
+        consider(75, 'normalized-value', `Formatted date (${prim.strVal} ↔ "${targetText}")`);
       }
-      // Attribute match (e.g. image src, link href, data-id)
-      else if (typeof prim.value === 'string' && prim.value.length > 3) {
+      if (typeof prim.value === 'string' && prim.value.length > 3) {
         for (const [attrKey, attrVal] of Object.entries(targetAttributes)) {
-          // endsWith('') is always true, so an empty or tiny attribute
-          // (data-state="", data-i="1") would otherwise match every string.
           if (typeof attrVal !== 'string' || attrVal.length <= 3) continue;
-          if (attrVal === prim.value || attrVal.endsWith(prim.value) || prim.value.endsWith(attrVal)) {
-            score = 85;
-            reason = 'attribute-match';
-            details = `Attribute [${attrKey}] matched API value`;
-            displayedValue = `[${attrKey}] ${attrVal}`;
+          if (attrVal === prim.value || endsAtBoundary(attrVal, prim.value) || endsAtBoundary(prim.value, attrVal)) {
+            consider(85, 'attribute-match', `Attribute [${attrKey}] matched API value`, `[${attrKey}] ${attrVal}`);
             break;
           }
         }
       }
 
       if (score > 0) {
+        let corroboratedAny = false;
         // Context & key match bonus: does the JSON key or path resemble nearby DOM text, class, or id?
         const normKey = normalizeText(prim.key);
         if (normKey && normKey.length > 2) {
           if (nearbyText.includes(normKey) || (context.id && normalizeText(context.id).includes(normKey))) {
             score += 10;
+            corroboratedAny = true;
             details += ` · Key "${prim.key}" corroborated by DOM label/ID`;
           } else if (Array.isArray(context.classes) && context.classes.some(c => normalizeText(c).includes(normKey))) {
             score += 5;
+            corroboratedAny = true;
             details += ` · Key "${prim.key}" corroborated by element class`;
           }
         }
@@ -412,6 +400,7 @@ function findDataSources(context, entries, options = {}) {
         }
         if (corroborated.length > 0) {
           score += 15;
+          corroboratedAny = true;
           details += ` · Corroborated by sibling fields (${corroborated.slice(0, 2).join(', ')})`;
         }
 
@@ -419,6 +408,11 @@ function findDataSources(context, entries, options = {}) {
         if (occurrences > 1 && corroborated.length === 0) {
           score = Math.min(score, 55);
           details += ' · Appears in multiple response fields';
+        }
+
+        if (weak && !corroboratedAny) {
+          score = Math.min(score, 55);
+          details += ' · Short value with no corroboration, capped at Low';
         }
 
         // JSX text in a server component tree is hardcoded markup (button

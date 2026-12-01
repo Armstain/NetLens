@@ -645,6 +645,61 @@ const resRscLabel = findDataSources({ text: 'View Details Now' }, [reqRsc]);
 assert.strictEqual(resRscLabel.candidates[0].confidence, 'Low');
 assert.ok(resRscLabel.candidates[0].matchDetails.includes('server-component markup'));
 
+// Reveal phase 1: formatted dates reach the date check, short text doesn't match dates
+const resDateFormatted = findDataSources({ text: 'Sep 21, 2026', tag: 'span' }, [reqDate]);
+assert.strictEqual(resDateFormatted.candidates.length, 1);
+assert.strictEqual(resDateFormatted.candidates[0].jsonPath, 'eventDate');
+
+for (const text of ['21', 'Sep', '2026']) {
+  const res = findDataSources({ text, tag: 'span' }, [reqDate]);
+  assert.strictEqual(res.candidates.length, 0, `"${text}" must not match a date field`);
+}
+
+// Short values with nothing to corroborate them are Low, wherever they match
+const reqShort = {
+  id: 90,
+  kind: 'fetch',
+  method: 'GET',
+  url: 'https://api.example.com/settings',
+  status: 200,
+  contentType: 'application/json',
+  startedAt: 3000,
+  responseBody: JSON.stringify({ page: 1, enabled: false, code: 'OK' }),
+};
+for (const text of ['1', 'No', 'OK']) {
+  const res = findDataSources({ text, tag: 'span' }, [reqShort]);
+  assert.ok(res.candidates.length >= 1, `"${text}" still lists its match`);
+  assert.strictEqual(res.candidates[0].confidence, 'Low', `"${text}" must be Low without corroboration`);
+}
+
+// Attribute matches need a whole path segment, not any shared suffix
+const reqCard = {
+  id: 91,
+  kind: 'fetch',
+  method: 'GET',
+  url: 'https://api.example.com/ui',
+  status: 200,
+  contentType: 'application/json',
+  startedAt: 3100,
+  responseBody: JSON.stringify({ variant: 'card', image: '/img/hotel-42.jpg' }),
+};
+const resTestId = findDataSources({ text: '', tag: 'div', attributes: { 'data-testid': 'hotel-card' } }, [reqCard]);
+assert.ok(!resTestId.candidates.some(c => c.matchReason === 'attribute-match'));
+const resSrc = findDataSources({ text: '', tag: 'img', attributes: { src: 'https://cdn.example.com/img/hotel-42.jpg' } }, [reqCard]);
+assert.strictEqual(resSrc.candidates[0].matchReason, 'attribute-match');
+assert.strictEqual(resSrc.candidates[0].jsonPath, 'image');
+assert.strictEqual(resSrc.candidates[0].confidence, 'High');
+
+// A container's confidence comes from its best field, not from how many weak ones it has
+const resWeakContainer = findDataSources({
+  isContainer: true,
+  tag: 'div',
+  text: '1 No',
+  subElements: [{ text: '1', tag: 'span' }, { text: 'No', tag: 'span' }],
+}, [reqShort]);
+assert.ok(resWeakContainer.contributingRequests.length >= 1);
+assert.strictEqual(resWeakContainer.contributingRequests[0].confidence, 'Low');
+
 console.log('All provenance tests passed!');
 
 
