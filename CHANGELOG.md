@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- The MCP server is packaged for npm as `@armstain/netlens-mcp`. Setup no longer needs a clone: `npx -y @armstain/netlens-mcp --token` prints the token, and AI clients start the server with `npx -y @armstain/netlens-mcp`. Running `mcp/server.js` from a checkout still works.
+- The server's "not connected" help names the npx command when it was installed from npm.
+- A `publish-mcp` workflow publishes the server to npm, with provenance, when an `mcp-v<version>` tag is pushed.
+
 ## 7.5
 
 - Decoders are now **decoding rules**: each one can be limited to a URL pattern, and can be edited instead of only deleted. The rule form previews its result live on a pasted sample.
