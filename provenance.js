@@ -54,11 +54,12 @@ function matchDateText(dateObj, text) {
   // ponytail: standard locale string representations. Upgrade path: Intl format scanner.
   const iso = dateObj.toISOString().slice(0, 10);
   if (norm.includes(iso)) return true;
-  const parts = [
-    dateObj.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }),
-    dateObj.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }),
-    dateObj.toLocaleDateString('en-US', { year: 'numeric', month: '2-digit', day: '2-digit' }),
-  ].map(s => normalizeText(s));
+  const parts = [];
+  for (const timeZone of ['UTC', undefined]) {
+    for (const opts of [{ month: 'short' }, { month: 'long' }, { month: '2-digit', day: '2-digit' }]) {
+      parts.push(normalizeText(dateObj.toLocaleDateString('en-US', { year: 'numeric', day: 'numeric', ...opts, timeZone })));
+    }
+  }
   return parts.some(p => norm.includes(p));
 }
 
