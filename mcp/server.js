@@ -381,4 +381,5 @@ mcp.connect(new StdioServerTransport()).catch((err) => {
   log('failed to start MCP transport:', err);
   process.exit(1);
 });
+process.stdin.on('end', () => process.exit(0));
 log(`token file: ${process.env.NETLENS_MCP_TOKEN ? '(from NETLENS_MCP_TOKEN)' : TOKEN_FILE}`);
