@@ -5,6 +5,7 @@
 - The MCP server is packaged for npm as `@armstain/netlens-mcp`. Setup no longer needs a clone: `npx -y @armstain/netlens-mcp --token` prints the token, and AI clients start the server with `npx -y @armstain/netlens-mcp`. Running `mcp/server.js` from a checkout still works.
 - The server's "not connected" help names the npx command when it was installed from npm.
 - A `publish-mcp` workflow publishes the server to npm, with provenance, when an `mcp-v<version>` tag is pushed.
+- MCP server 0.1.1 moves to zod 4, clearing the dependency audit (a high-severity zod memory issue, plus transitive fixes that fresh installs already pick up).
 
 ## 7.5
 
