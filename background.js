@@ -2,6 +2,11 @@
 // loads both from the manifest's background.scripts instead.
 if (typeof importScripts === 'function') importScripts('mcp-bridge.js');
 
+chrome.runtime.onInstalled.addListener(({ reason }) => {
+  if (reason !== 'install') return;
+  chrome.tabs.create({ url: `https://armstain.github.io/netlens-website/welcome/?v=${chrome.runtime.getManifest().version}` });
+});
+
 if (chrome.sidePanel) {
   chrome.sidePanel
     .setPanelBehavior({ openPanelOnActionClick: true })
