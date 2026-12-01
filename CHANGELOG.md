@@ -29,6 +29,9 @@
 - fetch calls that match an override never reach the network, for any method. XHR calls are only overridden for GET, so an override never hides an XHR POST, PUT or DELETE that really changed data on the server. Overridden XHR GETs still go out, but the page reads the override's status, body and headers. Binary XHR responses (`arraybuffer`, `blob`) are not overridden.
 - New MCP tools `override_response` and `clear_overrides`. Setting an override is **off unless you tick *Allow response overrides***; listing and clearing always work. MCP output now marks overridden entries.
 - The Replay panel's buttons share one size, with press and keyboard-focus states.
+- The **API** filter now shows every response except page assets (images, fonts, audio, video, CSS, JavaScript, source maps) and Next.js RSC page payloads. HTML responses and responses with no content type now count as API calls, so they appear under API and can raise error toasts.
+- A rule saved with **Save as rule** now matches the URL it came from. A pattern ending in `/*` also matches the path without the trailing slash, so `api.x.com/graphql/*` matches `api.x.com/graphql`.
+- The rule form explains that a JS function rule only runs on its own when it has a URL pattern.
 
 ## 7.4
 
