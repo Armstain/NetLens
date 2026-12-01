@@ -6,6 +6,7 @@
 - The server's "not connected" help names the npx command when it was installed from npm.
 - A `publish-mcp` workflow publishes the server to npm, with provenance, when an `mcp-v<version>` tag is pushed.
 - MCP server 0.1.1 moves to zod 4, clearing the dependency audit (a high-severity zod memory issue, plus transitive fixes that fresh installs already pick up).
+- The MCP server exits when its AI client goes away instead of staying in the background on its port.
 
 ## 7.5
 
