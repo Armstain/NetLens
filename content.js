@@ -921,6 +921,7 @@
   const DEFAULTS = new Map();
   let defaultsFrame = null;
   let defaultsBlocked = false;
+  let baselineMissing = false;
 
   function defaultsDoc() {
     if (defaultsBlocked) return null;
@@ -929,7 +930,9 @@
       if (defaultsFrame) defaultsFrame.remove();
       defaultsFrame = document.createElement('iframe');
       defaultsFrame.setAttribute('aria-hidden', 'true');
-      defaultsFrame.style.cssText = 'position:absolute;top:0;left:-99999px;width:1024px;height:768px;border:0;visibility:hidden;';
+      for (const [k, v] of [['all', 'initial'], ['display', 'block'], ['position', 'absolute'], ['top', '0'], ['left', '-99999px'], ['width', '1024px'], ['height', '768px'], ['border', '0'], ['visibility', 'hidden']]) {
+        defaultsFrame.style.setProperty(k, v, 'important');
+      }
       document.documentElement.appendChild(defaultsFrame);
       const doc = defaultsFrame.contentDocument;
       if (!doc) throw new Error('no contentDocument');
@@ -943,24 +946,84 @@
     }
   }
 
-  function defaultsFor(tag, pseudo) {
-    const cacheKey = pseudo ? `${tag}|${pseudo}` : tag;
+  function probeAttrs(el, tag) {
+    const attrs = [];
+    if (tag === 'input' || tag === 'button') attrs.push(['type', (el.getAttribute('type') || '').toLowerCase()]);
+    if ((tag === 'a' || tag === 'area') && el.hasAttribute('href')) attrs.push(['href', '#']);
+    if (tag === 'details' && el.hasAttribute('open')) attrs.push(['open', '']);
+    if (el.hasAttribute('hidden')) attrs.push(['hidden', '']);
+    return attrs;
+  }
+
+  function defaultsFor(el, tag, pseudo) {
+    const attrs = probeAttrs(el, tag);
+    const cacheKey = [tag, pseudo || '', ...attrs.map(([k, v]) => `${k}=${v}`)].join('|');
     if (DEFAULTS.has(cacheKey)) return DEFAULTS.get(cacheKey);
     const doc = defaultsDoc();
     if (!doc) return null;
-    let map = null;
     try {
       const probe = doc.createElement(tag);
+      for (const [k, v] of attrs) probe.setAttribute(k, v);
       (doc.body || doc.documentElement).appendChild(probe);
       const cs = doc.defaultView.getComputedStyle(probe, pseudo || null);
-      map = new Map();
+      if (!cs || !cs.length) { probe.remove(); return null; }
+      const map = new Map();
       for (let i = 0; i < cs.length; i++) map.set(cs[i], cs.getPropertyValue(cs[i]));
       probe.remove();
+      DEFAULTS.set(cacheKey, map);
+      return map;
     } catch {
-      map = null;
+      return null;
     }
-    DEFAULTS.set(cacheKey, map);
-    return map;
+  }
+
+  const LAYOUT_PROPS = new Set([
+    'width', 'height', 'top', 'right', 'bottom', 'left',
+    'margin-top', 'margin-right', 'margin-bottom', 'margin-left',
+    'transform-origin', 'perspective-origin',
+  ]);
+
+  const BLOCKIFIED = { inline: 'block', 'inline-block': 'block', 'inline-flex': 'flex', 'inline-grid': 'grid', 'inline-table': 'table' };
+
+  function collectDeclared(rules, el, pseudo, props) {
+    for (const rule of rules) {
+      if (rule.styleSheet) {
+        try { collectDeclared(rule.styleSheet.cssRules, el, pseudo, props); } catch {}
+        continue;
+      }
+      if (rule.cssRules && rule.cssRules.length) collectDeclared(rule.cssRules, el, pseudo, props);
+      if (!rule.selectorText || !rule.style) continue;
+      for (const sel of splitSelectorList(rule.selectorText)) {
+        const m = /::?(before|after)\s*$/i.exec(sel);
+        if ((m ? `::${m[1].toLowerCase()}` : null) !== pseudo) continue;
+        let hit = false;
+        try { hit = el.matches(m ? sel.slice(0, m.index) || '*' : sel); } catch {}
+        if (!hit) continue;
+        for (let i = 0; i < rule.style.length; i++) props.add(rule.style[i]);
+        break;
+      }
+    }
+  }
+
+  const declaredCache = new WeakMap();
+
+  function declaredProps(el, pseudo) {
+    let byPseudo = declaredCache.get(el);
+    if (!byPseudo) declaredCache.set(el, byPseudo = new Map());
+    const key = pseudo || '';
+    if (byPseudo.has(key)) return byPseudo.get(key);
+    const props = new Set();
+    let complete = true;
+    if (!pseudo) for (let i = 0; i < el.style.length; i++) props.add(el.style[i]);
+    for (const sheet of Array.from(document.styleSheets)) {
+      let rules = null;
+      try { rules = sheet.cssRules; } catch { rules = sheet.href ? sheetRuleCache.get(sheet.href) : null; }
+      if (!rules) { complete = false; continue; }
+      try { collectDeclared(rules, el, pseudo || null, props); } catch { complete = false; }
+    }
+    const result = complete ? props : null;
+    byPseudo.set(key, result);
+    return result;
   }
 
   // Vendor-prefixed properties are duplicates of a standard one, except for the
@@ -983,14 +1046,28 @@
 
   function computedDiff(el, tag, pseudo) {
     const cs = getComputedStyle(el, pseudo || null);
-    const base = defaultsFor(tag, pseudo);
+    const base = defaultsFor(el, tag, pseudo);
+    if (!base) baselineMissing = true;
+    const declared = base ? declaredProps(el, pseudo) : null;
+    const parent = el.parentElement;
+    const parentCs = parent ? getComputedStyle(parent) : null;
+    const parentDisplay = parentCs ? parentCs.display : '';
+    const flexOrGridChild = !pseudo && /(^|\s)(flex|grid|inline-flex|inline-grid)$/.test(parentDisplay);
     const out = [];
     for (let i = 0; i < cs.length; i++) {
       const prop = cs[i];
       if (isNoise(prop)) continue;
       const value = cs.getPropertyValue(prop);
       if (value === '') continue;
-      if (base && base.get(prop) === value) continue;
+      if (!base) { out.push([prop, value]); continue; }
+      const baseValue = base.get(prop);
+      if (baseValue === value) continue;
+      const authored = declared && declared.has(prop);
+      if (declared && !authored) {
+        if (LAYOUT_PROPS.has(prop)) continue;
+        if (prop === 'display' && (flexOrGridChild || cs.position === 'absolute' || cs.position === 'fixed' || cs.float !== 'none') && BLOCKIFIED[baseValue] === value) continue;
+        if (prop.startsWith('--') && !pseudo && parentCs && parentCs.getPropertyValue(prop) === value) continue;
+      }
       out.push([prop, value]);
     }
     return out;
@@ -1019,6 +1096,8 @@
     // Hover streams a payload per element crossed; 20KB of markup each time is
     // the one part heavy enough to matter, so it rides along only on the click.
     const outerHTML = includeHtml ? (el.outerHTML || '') : '';
+    baselineMissing = false;
+    const styles = computedDiff(el, tag, null);
     const pseudos = {};
     for (const pseudo of ['::before', '::after']) {
       const styles = pseudoDiff(el, tag, pseudo);
@@ -1030,9 +1109,9 @@
       classes: typeof el.className === 'string' ? el.className.trim().split(/\s+/).filter(Boolean) : [],
       selector: selectorFor(el),
       rect: { width: Math.round(rect.width), height: Math.round(rect.height) },
-      styles: computedDiff(el, tag, null),
+      styles,
       pseudos,
-      defaultsUnavailable: defaultsBlocked,
+      defaultsUnavailable: defaultsBlocked || baselineMissing,
       hasHtml: includeHtml,
       outerHTML: outerHTML.length > MAX_HTML ? outerHTML.slice(0, MAX_HTML) : outerHTML,
       outerHTMLTruncated: outerHTML.length > MAX_HTML,

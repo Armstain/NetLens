@@ -3486,7 +3486,7 @@
     if (data.defaultsUnavailable) {
       const warn = document.createElement('div');
       warn.className = 'trunc-note';
-      warn.textContent = '⚠ Page CSP blocked the baseline frame — showing every property, not just authored ones.';
+      warn.textContent = '⚠ This page blocked the clean comparison frame, so every property is shown, not just authored ones.';
       cssWrap.appendChild(warn);
     }
     // Copy takes the pseudos along even though they are rendered separately —
