@@ -12,6 +12,11 @@
 - Short values ("1", "No", "OK", numbers under 1000) show as Low unless a label, class or neighbouring field backs them up.
 - Attribute matches need a whole path segment, so `data-testid="hotel-card"` no longer matches a field holding "card".
 - A card's confidence comes from its strongest field. Several weak matches no longer add up to a HIGH MATCH.
+- Inspect CSS no longer lists layout values the page never wrote: `width`, `height`, `top/right/bottom/left`, auto margins and transform/perspective origins only appear when a stylesheet or inline style sets them.
+- Inspect compares each element against a clean one with the same `type`, `href`, `open` and `hidden` attributes, so links no longer show the browser's link colour and cursor, and checkboxes aren't compared against a text box.
+- Children of flex and grid containers (and floated or absolutely positioned elements) no longer show a `display: block` the browser applied itself.
+- CSS variables an element only inherits from its parent are no longer listed on every element.
+- When a page stops the clean comparison frame from working, Inspect now says so instead of silently showing every property.
 
 ## 7.5
 
