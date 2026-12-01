@@ -1,6 +1,6 @@
 {
   "name": "@armstain/netlens-mcp",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "MCP server that lets AI agents read what the NetLens browser extension captured: API calls, sockets, console logs and page styles",
   "license": "MIT",
   "homepage": "https://github.com/Armstain/NetLens#ai-access-mcp",
@@ -47,6 +47,6 @@
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.1",
     "ws": "^8.22.0",
-    "zod": "^3.25.0"
+    "zod": "^4.6.6"
   }
 }
