@@ -689,7 +689,7 @@
       const override = findOverride(meta.method, meta.url);
       const rt = this.responseType;
       clearXhrOverride(this);
-      meta.overridden = !!override && (rt === '' || rt === 'text' || rt === 'json');
+      meta.overridden = !!override && meta.method === 'GET' && (rt === '' || rt === 'text' || rt === 'json');
       if (meta.overridden) applyXhrOverride(this, override);
 
       // loadend fires only when the server closes the connection, so without

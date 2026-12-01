@@ -98,6 +98,19 @@ const tick = () => new Promise((r) => setTimeout(r, 0));
     assert.strictEqual(page.fetchCalls.length, 3);
   }
 
+  {
+    const page = load();
+    page.send({ op: 'set', override: { method: 'POST', url: '/api/p', body: 'fake' } });
+    const res = await page.window.fetch('/api/p', { method: 'POST' });
+    assert.deepStrictEqual(page.fetchCalls, []);
+    assert.strictEqual(await res.text(), 'fake');
+    const xhr = new page.window.XMLHttpRequest();
+    xhr.open('POST', '/api/p');
+    xhr.send();
+    xhr.finish(200, 'real');
+    assert.strictEqual(xhr.responseText, 'real');
+  }
+
   // 3. Null-body statuses and an out-of-range status do not make Response throw
   {
     const page = load();

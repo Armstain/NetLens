@@ -2033,7 +2033,7 @@
 
     const desc = document.createElement('p');
     desc.className = 'ovr-desc';
-    desc.textContent = 'The page receives this instead of the server response for the method + URL above. Stays on in this tab until removed or the tab closes.';
+    desc.textContent = 'The page receives this instead of the server response for the method + URL above, and fetch calls never reach the server. Older XHR calls are only overridden for GET; other XHR methods go to the server as normal. Stays on in this tab until removed or the tab closes.';
 
     const line = document.createElement('div');
     line.className = 'ovr-line';

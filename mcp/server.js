@@ -313,7 +313,7 @@ tool('override_response', {
     op: z.enum(['set', 'list']).optional().describe('Default "set".'),
     id: z.union([z.number(), z.string()]).optional().describe('Captured entry from list_requests to use as the template for method, URL, status, headers and body.'),
     url: z.string().optional().describe('URL to match. Required when no id is given.'),
-    method: z.string().optional().describe('Method to match. Default GET or the template\'s.'),
+    method: z.string().optional().describe('Method to match. Default GET or the template\'s. XHR calls are only overridden for GET; fetch calls for any method.'),
     status: z.number().int().min(200).max(599).optional().describe('Response status. Default the template\'s, else 200.'),
     headers: z.record(z.string(), z.string()).optional().describe('Response headers merged over the template\'s.'),
     body: z.string().optional().describe('Response body. Default the template\'s captured body.'),
