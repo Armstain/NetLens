@@ -7,6 +7,11 @@
 - A `publish-mcp` workflow publishes the server to npm, with provenance, when an `mcp-v<version>` tag is pushed.
 - MCP server 0.1.1 moves to zod 4, clearing the dependency audit (a high-severity zod memory issue, plus transitive fixes that fresh installs already pick up).
 - The MCP server exits when its AI client goes away instead of staying in the background on its port.
+- Reveal API source tries every kind of match on each field and keeps the best one, so a formatted date like "Sep 21, 2026" now finds `2026-09-21`, and attribute matches are no longer skipped for longer text.
+- Reveal no longer matches part of a date: "21", "Sep" or "2026" don't point at every date field.
+- Short values ("1", "No", "OK", numbers under 1000) show as Low unless a label, class or neighbouring field backs them up.
+- Attribute matches need a whole path segment, so `data-testid="hotel-card"` no longer matches a field holding "card".
+- A card's confidence comes from its strongest field. Several weak matches no longer add up to a HIGH MATCH.
 
 ## 7.5
 
