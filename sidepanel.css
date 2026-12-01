@@ -51,11 +51,10 @@ body { display: flex; flex-direction: column; }
   color: var(--indigo);
 }
 
-.credit {
-  font-family: var(--sans);
+.version {
+  font-family: var(--mono);
   font-size: 10px;
   color: var(--faint);
-  font-style: italic;
 }
 
 .pulse {

@@ -35,6 +35,8 @@
   // stacking. Fullscreen isn't part of this group — it's a full overlay.
   const slidePanels = [];
 
+  document.getElementById('version').textContent = `v${chrome.runtime.getManifest().version}`;
+
   const TOOLBAR_ITEMS = [
     { key: 'reveal', label: 'Reveal API source', sel: '#revealBtn', panel: 'revealPanel', def: true },
     { key: 'inspect', label: 'Element inspector', sel: '#inspectBtn', panel: 'inspectPanel', def: true },
@@ -42,7 +44,6 @@
     { key: 'diag', label: 'Diagnostics', sel: '#diagBtn', panel: 'diagPanel', def: false },
     { key: 'history', label: 'Saved sessions', sel: '#historyBtn', panel: 'historyPanel', def: true },
     { key: 'count', label: 'Request count', sel: '#count', def: true },
-    { key: 'credit', label: 'Credit', sel: '.topbar .credit', def: true },
     { key: 'scopes', label: 'Scope tabs', sel: '.filterbar .scope-group', def: true },
   ];
   const toolbarDefaults = () => Object.fromEntries(TOOLBAR_ITEMS.map((i) => [i.key, i.def]));
