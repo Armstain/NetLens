@@ -81,7 +81,7 @@ To run it from a checkout instead, `cd mcp && npm install`, then use `node /path
 | `list_requests` | Captured fetch/XHR calls (or sockets, or console logs) in a tab. Searches URL, headers and bodies as text or `/regex/`, and filters by method, status (`404`, `5xx`) or errors only |
 | `get_request` | One entry in full: headers, pretty-printed bodies, timing and a `curl` command |
 | `replay_request` | Re-sends a request from the page with its real session, with optional changes. **Off unless you tick *Allow replay*** |
-| `override_response` | Makes the page receive a substituted response for one method + URL, reloading the tab to show it. Lasts until cleared or the tab closes. **Off unless you tick *Allow response overrides*** |
+| `override_response` | Makes the page receive a substituted response for one method + URL (XHR: GET only), reloading the tab to show it. Lasts until cleared or the tab closes. **Off unless you tick *Allow response overrides*** |
 | `clear_overrides` | Removes one or all response overrides in a tab |
 | `get_page_styles` | Fonts and colours used on the page |
 | `netlens_status` | Whether the extension is connected, and how to connect it if not |

@@ -21,7 +21,7 @@
 - Manual Decode defaults to Auto detect.
 - New **Response override** in the Replay panel: edit a captured or replayed response, then **Push & reload** and the page receives your version instead of the server's for that method + URL. Overrides stay on in that tab across reloads until removed or the tab closes. Nothing is sent to the server.
 - Overridden requests show an `OVR` tag, and the Replay panel lists every active override with a button to remove each one or all of them.
-- fetch calls that match an override never reach the network. XHR calls still go out, but the page reads the override's status, body and headers. Binary XHR responses (`arraybuffer`, `blob`) are not overridden.
+- fetch calls that match an override never reach the network, for any method. XHR calls are only overridden for GET, so an override never hides an XHR POST, PUT or DELETE that really changed data on the server. Overridden XHR GETs still go out, but the page reads the override's status, body and headers. Binary XHR responses (`arraybuffer`, `blob`) are not overridden.
 - New MCP tools `override_response` and `clear_overrides`. Setting an override is **off unless you tick *Allow response overrides***; listing and clearing always work. MCP output now marks overridden entries.
 - The Replay panel's buttons share one size, with press and keyboard-focus states.
 
