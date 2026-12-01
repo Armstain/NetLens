@@ -155,7 +155,9 @@ function urlMatches(pattern, url) {
   let target;
   try { const u = new URL(url); target = (u.host + u.pathname).toLowerCase(); } catch { target = String(url).toLowerCase(); }
   if (!p.includes('*')) return target.includes(p);
-  const re = new RegExp('^' + p.split('*').map(s => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*') + '$');
+  const glob = p.endsWith('/*') ? p.slice(0, -2) : p;
+  const tail = glob === p ? '' : '(?:/.*)?';
+  const re = new RegExp('^' + glob.split('*').map(s => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*') + tail + '$');
   return re.test(target);
 }
 

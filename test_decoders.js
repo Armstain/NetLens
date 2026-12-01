@@ -129,6 +129,9 @@ test('url patterns: substring without *, glob with *', () => {
   assert.ok(urlMatches('*.example.com/*', 'https://api.EXAMPLE.com/v1'));
   assert.ok(!urlMatches('api.example.com/v1/*', 'https://api.example.com/v2/users'));
   assert.ok(!urlMatches('example.com', undefined));
+  assert.ok(urlMatches('api.x.com/graphql/*', 'https://api.x.com/graphql'));
+  assert.ok(urlMatches('api.x.com/graphql/*', 'https://api.x.com/graphql/'));
+  assert.ok(!urlMatches('api.x.com/graphql/*', 'https://api.x.com/graphqlx'));
 });
 
 test('plain-text results are marked as a guess', () => {
