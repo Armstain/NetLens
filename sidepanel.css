@@ -1158,10 +1158,9 @@ mark.hl.cur { background: #f59e0b; color: #111; }
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
-.set-label-row { display: flex; align-items: center; justify-content: space-between; }
+.set-label-row { display: flex; align-items: center; gap: 6px; }
 .set-info {
   flex-shrink: 0;
-  margin-left: auto;
   width: 14px;
   height: 14px;
   padding: 0;
@@ -1273,7 +1272,10 @@ mark.hl.cur { background: #f59e0b; color: #111; }
 .set-unit, .set-hint-inline { color: var(--faint); font-size: 10px; }
 .set-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .set-divider { height: 1px; background: var(--border); margin: 2px 0; }
-.set-actions { display: flex; justify-content: space-between; }
+.set-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.set-about { color: var(--faint); font-size: 10px; }
+.set-about a { color: inherit; text-decoration: none; }
+.set-about a:hover { color: var(--text); text-decoration: underline; }
 /* Dimmed, not disabled — a dev should be able to dial settings in before
    flipping the master switch on. */
 .settings-body.off .set-tab[data-tab="toasts"] .set-group,
