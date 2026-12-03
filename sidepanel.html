@@ -27,7 +27,6 @@
 
   <div class="filterbar">
     <input id="filter" type="text" placeholder="Filter by URL, method, message, or /regex/…" autocomplete="off" spellcheck="false" />
-    <span class="count" id="count" title="Requests shown / captured in this tab">0</span>
     <div class="scope-group" role="tablist" aria-label="Filter scope">
       <button type="button" class="scope-btn active" data-scope="all">All</button>
       <button type="button" class="scope-btn" data-scope="api">API</button>
@@ -399,6 +398,8 @@
     <p class="empty-title">No requests match this filter</p>
     <p class="empty-hint">Clear the search box or the checkboxes above to see everything again.</p>
   </div>
+
+  <footer class="statusbar"><span id="count">0 requests</span></footer>
 
   <script src="lz-string.js"></script>
   <script src="decoders.js"></script>

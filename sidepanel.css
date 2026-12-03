@@ -67,14 +67,14 @@ body { display: flex; flex-direction: column; }
 .pulse.active { background: var(--emerald); box-shadow: 0 0 8px var(--emerald); }
 .pulse.paused { background: var(--amber); }
 
-.count {
+.statusbar {
+  flex: none;
+  padding: 4px 12px;
+  border-top: 1px solid var(--border);
   font-family: var(--mono);
   font-size: 11px;
   color: var(--muted);
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 1px 8px;
+  background: var(--surface);
 }
 
 .controls { display: flex; gap: 4px; }

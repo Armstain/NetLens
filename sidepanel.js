@@ -43,7 +43,7 @@
     { key: 'palette', label: 'Page styles', sel: '#paletteBtn', panel: 'palettePanel', def: true },
     { key: 'diag', label: 'Diagnostics', sel: '#diagBtn', panel: 'diagPanel', def: false },
     { key: 'history', label: 'Saved sessions', sel: '#historyBtn', panel: 'historyPanel', def: true },
-    { key: 'count', label: 'Request count', sel: '#count', def: true },
+    { key: 'count', label: 'Request count', sel: '.statusbar', def: true },
     { key: 'scopes', label: 'Scope tabs', sel: '.filterbar .scope-group', def: true },
   ];
   const toolbarDefaults = () => Object.fromEntries(TOOLBAR_ITEMS.map((i) => [i.key, i.def]));
@@ -2639,7 +2639,8 @@
 
     // The badge otherwise keeps reading the unfiltered total, so filtering
     // 200 rows down to zero looked identical to the capture having died.
-    countEl.textContent = visibleCount === entries.length ? String(entries.length) : `${visibleCount} / ${entries.length}`;
+    const noun = entries.length === 1 ? 'request' : 'requests';
+    countEl.textContent = visibleCount === entries.length ? `${entries.length} ${noun}` : `${visibleCount} of ${entries.length} ${noun}`;
     filterEmptyEl.classList.toggle('visible', entries.length > 0 && visibleCount === 0);
   }
 
