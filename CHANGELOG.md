@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 7.5
 
 - The MCP server is packaged for npm as `@armstain/netlens-mcp`. Setup no longer needs a clone: `npx -y @armstain/netlens-mcp --token` prints the token, and AI clients start the server with `npx -y @armstain/netlens-mcp`. Running `mcp/server.js` from a checkout still works.
 - The server's "not connected" help names the npx command when it was installed from npm.
@@ -17,8 +17,6 @@
 - Children of flex and grid containers (and floated or absolutely positioned elements) no longer show a `display: block` the browser applied itself.
 - CSS variables an element only inherits from its parent are no longer listed on every element.
 - When a page stops the clean comparison frame from working, Inspect now says so instead of silently showing every property.
-
-## 7.5
 
 - Decoders are now **decoding rules**: each one can be limited to a URL pattern, and can be edited instead of only deleted. The rule form previews its result live on a pasted sample.
 - Auto-detect tries stacks of up to three encodings and keeps the one that decodes to JSON, instead of stopping at the first decoder that returns anything.
