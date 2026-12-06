@@ -1,8 +1,18 @@
 # NetLens
 
-See your page's API calls  payloads, responses, headers  in a Chrome side panel. No DevTools, no debugger banner, and load-time calls are captured retroactively.
+See your page's API calls  payloads, responses, headers  in a browser side panel. No DevTools, no debugger banner, and load-time calls are captured retroactively.
 
-## Install (unpacked)
+[![Chrome Web Store](https://img.shields.io/badge/Chrome_Web_Store-Install-4285F4?logo=googlechrome&logoColor=white)](https://chromewebstore.google.com/detail/netlens/kbiecdabbjcgihmjaaffdicamemneppf)
+[![Firefox Add-ons](https://img.shields.io/badge/Firefox_Add--ons-Install-FF7139?logo=firefoxbrowser&logoColor=white)](https://addons.mozilla.org/en-GB/firefox/addon/netlens-api-inspector/)
+
+## Install
+
+- **Chrome** (and Chromium browsers): [Chrome Web Store](https://chromewebstore.google.com/detail/netlens/kbiecdabbjcgihmjaaffdicamemneppf)
+- **Firefox**: [Firefox Add-ons](https://addons.mozilla.org/en-GB/firefox/addon/netlens-api-inspector/)
+
+Pin the NetLens icon and click it to open the side panel (the sidebar on Firefox), then reload any page.
+
+### From source (unpacked)
 
 1. Go to `chrome://extensions`
 2. Enable **Developer mode** (top right)
