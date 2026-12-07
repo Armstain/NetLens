@@ -1,5 +1,13 @@
 # Changelog
 
+## 7.6
+
+- Light theme. Settings → General → Theme picks System (the default, follows the OS), Dark or Light. The panel opens in the saved theme without a flash.
+- Every hardcoded colour in the panel is now a theme token, so highlights, confidence badges, SSR and match colours, diffs and log levels all adapt to the theme.
+- Dropdowns share one style with a themed chevron and hover state.
+- New toolbar icons: a broom for Clear, outlined pause and play for capture, a palette for Page styles and a history clock for Saved sessions.
+- `npm run package` builds both store zips, `dist/netlens-chrome-<version>.zip` and `dist/netlens-firefox-<version>.zip`. The Firefox manifest drops the Chrome-only `side_panel`, `sidePanel` permission and service worker.
+
 ## 7.5
 
 - The MCP server is packaged for npm as `@armstain/netlens-mcp`. Setup no longer needs a clone: `npx -y @armstain/netlens-mcp --token` prints the token, and AI clients start the server with `npx -y @armstain/netlens-mcp`. Running `mcp/server.js` from a checkout still works.
