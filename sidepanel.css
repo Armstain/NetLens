@@ -208,7 +208,7 @@ body { display: flex; flex-direction: column; }
   font-family: var(--mono);
   font-size: 11px;
   color: var(--text);
-  background: var(--surface-2);
+  background-color: var(--surface-2);
   border: 1px solid var(--border-strong);
   border-radius: 6px;
   padding: 0 6px;
@@ -403,7 +403,7 @@ body { display: flex; flex-direction: column; }
 .replay-line input, .replay-line select {
   font-family: var(--mono);
   font-size: 11px;
-  background: var(--bg);
+  background-color: var(--bg);
   color: var(--text);
   border: 1px solid var(--border-strong);
   border-radius: 5px;
@@ -1080,7 +1080,7 @@ mark.hl.cur { background: var(--hl-cur); color: #111; }
 .manual-select {
   flex: 1;
   min-width: 0;
-  background: var(--surface-2);
+  background-color: var(--surface-2);
   border: 1px solid var(--border-strong);
   border-radius: 6px;
   color: var(--text);
@@ -1288,7 +1288,7 @@ mark.hl.cur { background: var(--hl-cur); color: #111; }
   font-family: var(--mono);
   font-size: 11px;
   color: var(--text);
-  background: var(--surface-2);
+  background-color: var(--surface-2);
   border: 1px solid var(--border-strong);
   border-radius: 5px;
   padding: 3px 6px;
@@ -2142,3 +2142,28 @@ mark.hl.cur { background: var(--hl-cur); color: #111; }
   color: var(--blue);
 }
 
+
+select {
+  appearance: none;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text);
+  background-color: var(--surface-2);
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+    linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position: calc(100% - 13px) 50%, calc(100% - 9px) 50%;
+  background-size: 4px 4px;
+  background-repeat: no-repeat;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  padding: 5px 26px 5px 9px;
+  min-width: 140px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+select:hover:not(:disabled) { border-color: var(--faint); background-color: var(--surface); }
+select:focus-visible { outline: 2px solid var(--indigo); outline-offset: 1px; }
+select:disabled { opacity: 0.5; cursor: default; }
+select option { background: var(--surface); color: var(--text); }
+.filter-level-select, .replay-line select, .set-field select, .manual-select { padding-right: 24px; min-width: 0; }
