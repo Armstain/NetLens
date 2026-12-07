@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>NetLens</title>
   <link rel="stylesheet" href="sidepanel.css" />
+  <script src="theme.js"></script>
 </head>
 <body>
   <header class="topbar">
@@ -118,6 +119,18 @@
 
     <div class="settings-body">
      <div class="set-tab" data-tab="general">
+      <div class="set-group">
+        <div class="set-label-row">
+          <div class="set-label">Theme</div>
+        </div>
+        <label class="set-row">
+          <select id="setTheme">
+            <option value="system">System (default)</option>
+            <option value="dark">Dark</option>
+            <option value="light">Light</option>
+          </select>
+        </label>
+      </div>
       <div class="set-group">
         <div class="set-label-row">
           <div class="set-label">Toolbar</div>

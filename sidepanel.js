@@ -493,6 +493,26 @@
     });
   }
 
+  const themeEl = document.getElementById('setTheme');
+  const applyTheme = (t) => {
+    if (t === 'light' || t === 'dark') {
+      document.documentElement.dataset.theme = t;
+      localStorage.setItem('netlensTheme', t);
+    } else {
+      delete document.documentElement.dataset.theme;
+      localStorage.removeItem('netlensTheme');
+    }
+  };
+  if (themeEl) {
+    themeEl.value = document.documentElement.dataset.theme || 'system';
+    themeEl.addEventListener('change', () => applyTheme(themeEl.value));
+    window.addEventListener('storage', (e) => {
+      if (e.key !== 'netlensTheme') return;
+      applyTheme(e.newValue);
+      themeEl.value = e.newValue || 'system';
+    });
+  }
+
   const maxBodyEl = document.getElementById('setMaxBody');
   const maxBodyWarnEl = document.getElementById('setMaxBodyWarn');
   if (maxBodyEl) {
@@ -623,6 +643,10 @@
     if (captureAllLogsEl) {
       captureAllLogsEl.checked = true;
       chrome.storage.local.set({ netlensCaptureAllLogs: true });
+    }
+    if (themeEl) {
+      themeEl.value = 'system';
+      applyTheme('system');
     }
     if (maxBodyEl) {
       maxBodyEl.value = '204800';
