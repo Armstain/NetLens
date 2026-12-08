@@ -1,6 +1,7 @@
 {
   "manifest_version": 3,
-  "name": "NetLens",
+  "name": "NetLens — API Inspector & Network Viewer",
+  "short_name": "NetLens",
   "version": "7.6",
   "description": "See your page's API calls — payloads, responses, headers — in a side panel. No DevTools required.",
   "permissions": ["sidePanel", "tabs", "storage", "scripting", "alarms"],
