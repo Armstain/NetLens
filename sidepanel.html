@@ -20,7 +20,7 @@
       <button id="paletteBtn" class="icon-btn" title="Scan page fonts and colours" aria-label="Page styles"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r="1" fill="currentColor" stroke="none"/><circle cx="17.5" cy="10.5" r="1" fill="currentColor" stroke="none"/><circle cx="6.5" cy="12.5" r="1" fill="currentColor" stroke="none"/><circle cx="8.5" cy="7.5" r="1" fill="currentColor" stroke="none"/></svg></button>
       <button id="diagBtn" class="icon-btn" title="Diagnostics" aria-label="Diagnostics" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10.29 3.86l-8.18 14.14A2 2 0 0 0 3.82 21h16.36a2 2 0 0 0 1.71-3l-8.18-14.14a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg><span id="diagBadge" class="icon-badge" hidden>0</span></button>
       <button id="historyBtn" class="icon-btn" title="Saved sessions" aria-label="Saved sessions"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg></button>
-      <button id="settingsBtn" class="icon-btn" title="Settings" aria-label="Settings"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+      <button id="settingsBtn" class="icon-btn" title="Settings" aria-label="Settings" aria-expanded="false" aria-controls="settingsPanel"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
       <button id="pauseBtn" class="icon-btn" title="Pause capture" aria-label="Pause capture"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><line x1="10" y1="9" x2="10" y2="15"/><line x1="14" y1="9" x2="14" y2="15"/></svg></button>
       <button id="clearBtn" class="icon-btn" title="Clear requests" aria-label="Clear requests"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><g transform="translate(-2 -1) rotate(-30 12 12)"><line x1="12" y1="2" x2="12" y2="9"/><rect x="8" y="9" width="8" height="4" rx="1"/><path d="M8 13l-2 8h12l-2-8"/><path d="M10 16l-.6 5"/><path d="M14 16l.6 5"/></g></svg></button>
     </div>
@@ -105,247 +105,232 @@
     <div id="historyBody" class="storage-sections"></div>
   </div>
 
-  <div id="settingsPanel" class="decoder-panel" hidden>
-    <div class="decoder-panel-head">
-      <span>Settings</span>
-      <button id="settingsPanelClose" class="icon-btn" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
-    </div>
-    <div class="scope-group set-tabs" role="tablist" aria-label="Settings sections">
-      <button type="button" class="set-tab-btn active" role="tab" aria-selected="true" data-set-tab="general">General</button>
-      <button type="button" class="set-tab-btn" role="tab" aria-selected="false" data-set-tab="toasts">Toasts</button>
-      <button type="button" class="set-tab-btn" role="tab" aria-selected="false" data-set-tab="ai">AI</button>
-      <button type="button" class="set-tab-btn" role="tab" aria-selected="false" data-set-tab="shortcuts">Shortcuts</button>
+  <section id="settingsPanel" class="decoder-panel" aria-labelledby="settingsTitle" hidden>
+    <header class="settings-head">
+      <div>
+        <h1 id="settingsTitle">Settings</h1>
+        <p class="set-hint">Changes save automatically</p>
+      </div>
+      <button id="settingsPanelClose" type="button" class="mini-btn" title="Close settings (Esc)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>
+        Done
+      </button>
+    </header>
+    <div class="set-tabs" role="tablist" aria-label="Settings sections">
+      <button type="button" class="set-tab-btn" role="tab" id="generalTab" aria-controls="generalSettings" aria-selected="true">General</button>
+      <button type="button" class="set-tab-btn" role="tab" id="captureTab" aria-controls="captureSettings" aria-selected="false" tabindex="-1">Capture</button>
+      <button type="button" class="set-tab-btn" role="tab" id="toastsTab" aria-controls="toastSettings" aria-selected="false" tabindex="-1">Toasts</button>
+      <button type="button" class="set-tab-btn" role="tab" id="aiTab" aria-controls="aiSettings" aria-selected="false" tabindex="-1">AI</button>
     </div>
 
     <div class="settings-body">
-     <div class="set-tab" data-tab="general">
-      <div class="set-group">
-        <div class="set-label-row">
-          <div class="set-label">Theme</div>
-        </div>
-        <label class="set-row">
-          <select id="setTheme">
-            <option value="system">System (default)</option>
-            <option value="dark">Dark</option>
-            <option value="light">Light</option>
-          </select>
-        </label>
-      </div>
-      <div class="set-group">
-        <div class="set-label-row">
-          <div class="set-label">Toolbar</div>
-        </div>
-        <label class="set-row set-master">
-          <input type="checkbox" id="setMinimal" />
-          <span>Minimal toolbar <span class="set-hint-inline">hide everything optional</span></span>
-        </label>
-        <div class="set-grid" id="setToolbarItems"></div>
-      </div>
+      <div class="set-tab" id="generalSettings" role="tabpanel" aria-labelledby="generalTab">
+        <fieldset class="set-group" id="setTheme">
+          <legend>Theme</legend>
+          <div class="theme-options">
+            <label><input type="radio" name="theme" value="system" checked /><span class="theme-preview"></span>System</label>
+            <label><input type="radio" name="theme" value="light" /><span class="theme-preview"></span>Light</label>
+            <label><input type="radio" name="theme" value="dark" /><span class="theme-preview"></span>Dark</label>
+          </div>
+        </fieldset>
 
-      <div class="set-group">
-        <div class="set-label-row">
-          <div class="set-label">Decoding rules</div>
-        </div>
-        <div class="set-row">
-          <button type="button" id="openDecodersBtn" class="mini-btn">Manage decoding rules…</button>
-        </div>
-      </div>
+        <section class="set-group">
+          <h2>Toolbar</h2>
+          <label class="set-switch">
+            <span>Minimal toolbar<small>Hide all optional controls</small></span>
+            <input type="checkbox" role="switch" id="setMinimal" />
+          </label>
+          <div id="setToolbarItems"></div>
+        </section>
 
-      <div class="set-group set-global">
-        <div class="set-label-row">
-          <div class="set-label">Console logs</div>
-          <button type="button" class="set-info" tabindex="0" title="NetLens intercepts console logs on the page. Turn this on to record console.log, console.info, and console.debug in addition to errors and warnings.">i</button>
-        </div>
-        <label class="set-row">
-          <input type="checkbox" id="setCaptureAllLogs" />
-          <span>Capture all log types <span class="set-hint-inline">log, info, debug, warn, error</span></span>
-        </label>
+        <section class="set-group">
+          <h2>Keyboard shortcuts</h2>
+          <label class="set-field">Reveal API<select id="setShortcutReveal"></select></label>
+          <label class="set-field">Inspect CSS<select id="setShortcutInspect"></select></label>
+          <button type="button" id="openShortcutsBtn" class="set-link">Chrome extension shortcuts ↗</button>
+        </section>
+
+        <section class="set-group">
+          <h2>Restore defaults</h2>
+          <p class="set-hint">Reset General, Capture and Toasts. AI access and decoding rules stay as they are.</p>
+          <button type="button" id="setReset" class="mini-btn danger" aria-haspopup="dialog">Reset settings…</button>
+          <p class="set-hint" id="setResetResult" role="status"></p>
+        </section>
+        <footer class="set-about">Made by <a href="https://github.com/Armstain" target="_blank" rel="noopener">Adnan</a> · <a href="https://github.com/Armstain/NetLens" target="_blank" rel="noopener">GitHub</a> · <a href="https://armstain.github.io/netlens-website/" target="_blank" rel="noopener">Website</a> · <a href="https://github.com/Armstain/NetLens/issues" target="_blank" rel="noopener">Report an issue</a></footer>
       </div>
 
-      <div class="set-group set-global">
-        <div class="set-label-row">
-          <div class="set-label">Body capture limit</div>
-        </div>
-        <label class="set-row">
-          <select id="setMaxBody">
-            <option value="204800">200 KB (default)</option>
-            <option value="1048576">1 MB</option>
-            <option value="5242880">5 MB</option>
-            <option value="10485760">10 MB</option>
-            <option value="20971520">20 MB</option>
-            <option value="52428800">50 MB</option>
-          </select>
-        </label>
-        <div class="trunc-note" id="setMaxBodyWarn" hidden>⚠ Larger limits use more memory and can slow the panel on big responses. Applies to new requests.</div>
-      </div>
-     </div>
+      <div class="set-tab" id="captureSettings" role="tabpanel" aria-labelledby="captureTab" hidden>
+        <section class="set-group">
+          <h2>Console logs</h2>
+          <label class="set-switch">
+            <span>Capture all log types<small>Include log, info and debug messages alongside warnings and errors.</small></span>
+            <input type="checkbox" role="switch" id="setCaptureAllLogs" />
+          </label>
+        </section>
 
-     <div class="set-tab" data-tab="ai" hidden>
-      <div class="set-group set-global">
-        <div class="set-label-row">
-          <div class="set-label">AI access (MCP)</div>
-          <button type="button" class="set-info" tabindex="0" title="Lets an AI agent in your editor (Claude Code, Cursor, Claude Desktop…) read what NetLens captured, through the NetLens MCP server (npm package @armstain/netlens-mcp). The extension connects to that server on 127.0.0.1 only, and both sides must hold the same token. Credential headers are redacted unless the agent asks for them.">i</button>
-        </div>
-        <label class="set-row">
-          <input type="checkbox" id="setMcpEnabled" />
-          <span>Connect to the NetLens MCP server <span class="set-hint-inline" id="setMcpStatus"></span></span>
-        </label>
-        <div id="setMcpServers"></div>
-        <label class="set-field set-field-wide">
-          <span>Token</span>
-          <input type="password" id="setMcpToken" placeholder="npx -y @armstain/netlens-mcp --token" autocomplete="off" spellcheck="false" />
-        </label>
-        <label class="set-field">
-          <span>Base port</span>
-          <input type="number" id="setMcpPort" min="1024" max="65535" step="1" />
-        </label>
-        <label class="set-row">
-          <input type="checkbox" id="setMcpReplay" />
-          <span>Allow replay <span class="set-hint-inline">agent can resend requests as you</span></span>
-        </label>
-        <label class="set-row">
-          <input type="checkbox" id="setMcpOverride" />
-          <span>Allow response overrides <span class="set-hint-inline">agent can change what the page receives until reload</span></span>
-        </label>
-      </div>
-     </div>
+        <section class="set-group">
+          <h2>Response bodies</h2>
+          <label class="set-field">Body capture limit
+            <select id="setMaxBody">
+              <option value="204800">200 KB (default)</option>
+              <option value="1048576">1 MB</option>
+              <option value="5242880">5 MB</option>
+              <option value="10485760">10 MB</option>
+              <option value="20971520">20 MB</option>
+              <option value="52428800">50 MB</option>
+            </select>
+          </label>
+          <p class="set-hint">Applies to new requests. NetLens truncates larger bodies.</p>
+          <p class="set-hint set-warning" id="setMaxBodyWarn" hidden>Larger limits use more memory and can slow the panel.</p>
+        </section>
 
-     <div class="set-tab" data-tab="toasts" hidden>
-      <p class="decoder-panel-desc">Page toasts fire on the page itself, so you see traffic without opening this panel. They respect these rules only — the filter bar above is for this list.</p>
-
-      <label class="set-row set-master">
-        <input type="checkbox" id="setEnabled" />
-        <span>Enable page toasts</span>
-      </label>
-
-      <div class="set-group">
-        <div class="set-label-row">
-          <div class="set-label">Presets</div>
-        </div>
-        <div class="set-presets">
-          <button type="button" class="mini-btn" data-preset="errors">4xx / 5xx / failed</button>
-          <button type="button" class="mini-btn" data-preset="mutations">Mutations</button>
-          <button type="button" class="mini-btn" data-preset="slow">Slow &gt; 1s</button>
-          <button type="button" class="mini-btn" data-preset="all">All XHR / fetch</button>
-          <button type="button" class="set-info" tabindex="0" title="Presets just fill in the fields below with a common setup — you can still edit anything after clicking one.">i</button>
-        </div>
+        <section class="set-group">
+          <h2>Decoding rules</h2>
+          <p class="set-hint">Choose how NetLens decodes responses for matching URLs.</p>
+          <button type="button" id="openDecodersBtn" class="mini-btn">Manage decoding rules →</button>
+        </section>
       </div>
 
-      <div class="set-group">
-        <div class="set-label-row">
-          <div class="set-label">Status class</div>
-          <button type="button" class="set-info" tabindex="0" title="HTTP response classes. 2xx = success. 3xx = redirect. 4xx = client error (404, 401, bad input). 5xx = server error (500, 503). Failed = no response at all — network down, CORS blocked, DNS failure, or timeout.">i</button>
+      <div class="set-tab" id="toastSettings" role="tabpanel" aria-labelledby="toastsTab" hidden>
+        <div class="set-group">
+          <label class="set-switch">
+            <span>Page toasts<small>Show requests on the page even when the panel is closed. Panel filters don’t apply.</small></span>
+            <input type="checkbox" role="switch" id="setEnabled" />
+          </label>
+          <button type="button" id="setTestToast" class="mini-btn">Send test toast</button>
+          <p class="set-hint" id="setTestToastResult" role="status"></p>
         </div>
-        <div class="set-chips" id="setStatus"></div>
+
+        <section class="set-group">
+          <h2>Presets</h2>
+          <p class="set-hint">Pick a preset to turn on toasts and update the filters below.</p>
+          <div class="set-presets">
+            <button type="button" class="mini-btn" data-preset="errors">Errors &amp; failures</button>
+            <button type="button" class="mini-btn" data-preset="mutations">Mutations</button>
+            <button type="button" class="mini-btn" data-preset="slow">Slow &gt; 1 s</button>
+            <button type="button" class="mini-btn" data-preset="all">All XHR / fetch</button>
+          </div>
+        </section>
+
+        <section class="set-group">
+          <h2>Request filters</h2>
+          <h3>Status</h3>
+          <div class="set-chips" id="setStatus" role="group" aria-label="Status"></div>
+          <p class="set-hint">Failed means the browser received no HTTP response.</p>
+          <label class="set-field">Also show calls over
+            <span class="set-number"><input type="number" id="setSlowMs" min="0" max="600000" step="50" />ms</span>
+          </label>
+          <p class="set-hint">Slow calls can match any status. Set to 0 to turn this off.</p>
+          <h3>Method</h3>
+          <div class="set-chips" id="setMethodGroups" role="group" aria-label="Method groups"></div>
+          <details class="set-advanced">
+            <summary>Individual methods</summary>
+            <div class="set-chips" id="setMethods" role="group" aria-label="Methods"></div>
+          </details>
+          <label class="set-row">
+            <input type="checkbox" id="setGqlMutationsOnly" />
+            <span>GraphQL mutations only<small>Skip GraphQL queries even when they use POST.</small></span>
+          </label>
+          <label class="set-stack">URL match
+            <input type="text" id="setUrlMatch" placeholder="/api/orders" autocomplete="off" spellcheck="false" />
+          </label>
+          <p class="set-hint">Enter part of a URL or a regular expression like <code>/orders/i</code>. Leave blank to match every URL.</p>
+        </section>
+
+        <section class="set-group">
+          <h2>Display</h2>
+          <label class="set-field">Position<select id="setPosition"></select></label>
+          <label class="set-field">Dismiss after
+            <span class="set-number"><input type="number" id="setDismissMs" min="500" max="120000" step="500" />ms</span>
+          </label>
+          <label class="set-field">Dismiss errors after
+            <span class="set-number"><input type="number" id="setErrorDismissMs" min="500" max="120000" step="500" />ms</span>
+          </label>
+          <label class="set-field">Maximum visible<input type="number" id="setMaxStack" min="1" max="20" step="1" /></label>
+          <label class="set-row"><input type="checkbox" id="setDedupe" />Group repeated requests</label>
+          <label class="set-row"><input type="checkbox" id="setBodyPeek" />Preview the response body</label>
+        </section>
       </div>
 
-      <div class="set-group">
-        <div class="set-label-row">
-          <div class="set-label">Method</div>
-          <button type="button" class="set-info" tabindex="0" title="Reads are GET and HEAD — they only fetch data. Writes are POST, PUT, PATCH and DELETE — they change something on the server. Muting reads is the usual move: it kills polling noise and leaves the calls that actually alter state. Expand 'per method' to pick individual verbs.">i</button>
+      <div class="set-tab" id="aiSettings" role="tabpanel" aria-labelledby="aiTab" hidden>
+        <section class="set-group">
+          <h2>AI access (MCP)</h2>
+          <p class="set-hint">Connected clients can read captured traffic and logs, including sensitive data. Only connect clients you trust.</p>
+          <div class="mcp-status" role="status">
+            <strong id="setMcpStatus">Checking connection…</strong>
+            <p class="set-hint" id="setMcpHint"></p>
+            <ul id="setMcpServers"></ul>
+          </div>
+        </section>
+
+        <div class="set-group">
+          <details class="set-advanced" id="setMcpSetup" open>
+            <summary>Connection setup</summary>
+            <p class="set-hint">Works with any MCP client that can start a local server over stdio. Requires Node.js 18 or newer on this computer.</p>
+            <ol class="mcp-steps">
+              <li>
+                <label class="set-stack">Add NetLens to your AI client
+                  <select id="setMcpClient">
+                    <option value="generic">Any MCP client (stdio)</option>
+                    <option value="claude">Claude Code</option>
+                    <option value="cursor">Cursor</option>
+                    <option value="desktop">Claude Desktop</option>
+                  </select>
+                </label>
+                <p class="set-hint" id="setMcpInstructions"></p>
+                <div class="mcp-command"><pre><code id="setMcpRegister"></code></pre></div>
+              </li>
+              <li>
+                <h3>Get your token</h3>
+                <p class="set-hint">Run this in a terminal and copy the token it prints.</p>
+                <div class="mcp-command"><pre><code id="setMcpTokenCommand">npx -y @armstain/netlens-mcp --token</code></pre></div>
+              </li>
+              <li>
+                <label for="setMcpToken">Paste your token</label>
+                <div class="mcp-token">
+                  <input type="password" id="setMcpToken" placeholder="MCP token" autocomplete="off" spellcheck="false" />
+                  <button type="button" class="mini-btn" id="setMcpReveal" aria-controls="setMcpToken">Show</button>
+                </div>
+              </li>
+            </ol>
+          </details>
+          <label class="set-switch">
+            <span>Connect to NetLens MCP<small>Keep your AI client running to stay connected.</small></span>
+            <input type="checkbox" role="switch" id="setMcpEnabled" />
+          </label>
         </div>
-        <div class="set-chips" id="setMethodGroups"></div>
-        <details class="set-advanced">
-          <summary>per method</summary>
-          <div class="set-chips" id="setMethods"></div>
+
+        <section class="set-group">
+          <h2>Permissions</h2>
+          <div class="mcp-permissions">
+            <strong>These actions can change data</strong>
+            <label class="set-row">
+              <input type="checkbox" id="setMcpReplay" />
+              <span>Allow replay<small>Clients can resend requests using your signed-in session.</small></span>
+            </label>
+            <label class="set-row">
+              <input type="checkbox" id="setMcpOverride" />
+              <span>Allow response overrides<small>Clients can reload a tab and replace responses the page receives.</small></span>
+            </label>
+          </div>
+        </section>
+        <details class="set-group set-advanced">
+          <summary>Advanced connection settings</summary>
+          <label class="set-field">Base port<input type="number" id="setMcpPort" min="1024" max="65520" step="1" value="17373" /></label>
+          <p class="set-hint">Match the server’s <code>NETLENS_MCP_PORT</code>. The default is 17373.</p>
         </details>
       </div>
-
-      <div class="set-group">
-        <label class="set-field">
-          <span>Also toast anything slower than</span>
-          <input type="number" id="setSlowMs" min="0" max="600000" step="50" />
-          <span class="set-unit">ms &middot; 0 = off</span>
-          <button type="button" class="set-info" tabindex="0" title="Toasts a call that takes longer than this, even if it comes back 200 OK. 0 disables it. Useful for catching a backend that's degrading before it starts erroring.">i</button>
-        </label>
-      </div>
-
-      <div class="set-group">
-        <label class="set-field set-field-wide">
-          <span>URL match</span>
-          <input type="text" id="setUrlMatch" placeholder="/api/  &mdash;  or a regex: /\/v[0-9]+\//i" autocomplete="off" spellcheck="false" />
-          <button type="button" class="set-info" tabindex="0" title="Only toast calls whose URL matches. Plain text is a case-insensitive substring, e.g. /api/ matches https://x.com/api/orders. Wrap it in slashes for a regex, e.g. /\/v[0-9]+\// matches /v1/ or /v2/. Leave blank to match every URL.">i</button>
-        </label>
-      </div>
-
-      <label class="set-row">
-        <input type="checkbox" id="setGqlMutationsOnly" />
-        <span>GraphQL: mutations only <span class="set-hint-inline">queries POST too</span></span>
-        <button type="button" class="set-info" tabindex="0" title="GraphQL sends both reads (query) and writes (mutation) as a POST to one endpoint, so the Method chips above can't tell them apart. This checkbox looks inside the request body for the word 'mutation' to catch only real writes. Ignore this if your app doesn't use GraphQL.">i</button>
-      </label>
-
-      <div class="set-divider"></div>
-
-      <div class="set-group set-grid">
-        <label class="set-field">
-          <span>Dismiss after</span>
-          <input type="number" id="setDismissMs" min="500" max="120000" step="500" />
-          <span class="set-unit">ms</span>
-          <button type="button" class="set-info" tabindex="0" title="How long a normal (non-error) toast stays on screen before it fades out.">i</button>
-        </label>
-        <label class="set-field">
-          <span>Errors stay</span>
-          <input type="number" id="setErrorDismissMs" min="500" max="120000" step="500" />
-          <span class="set-unit">ms</span>
-          <button type="button" class="set-info" tabindex="0" title="Separate, usually longer timer for toasts flagged as an error — they matter more, so they get more time before they disappear.">i</button>
-        </label>
-        <label class="set-field">
-          <span>Max stack</span>
-          <input type="number" id="setMaxStack" min="1" max="20" step="1" />
-          <button type="button" class="set-info" tabindex="0" title="Cap on toasts visible at once. Anything past this collapses into a '+N more' line instead of covering the page.">i</button>
-        </label>
-        <label class="set-field">
-          <span>Position</span>
-          <select id="setPosition"></select>
-          <button type="button" class="set-info" tabindex="0" title="Which corner of the page the toast stack anchors to. Pick a corner your app's own UI (chat widget, cookie banner) doesn't already use.">i</button>
-        </label>
-      </div>
-
-      <label class="set-row">
-        <input type="checkbox" id="setDedupe" />
-        <span>Collapse repeats into &times;N</span>
-        <button type="button" class="set-info" tabindex="0" title="A repeated call — same method, path and status class — bumps a ×N counter on its existing toast instead of stacking a new one. Turn off to see every single hit as its own toast, e.g. when you're counting how often a polling endpoint fires.">i</button>
-      </label>
-      <label class="set-row">
-        <input type="checkbox" id="setBodyPeek" />
-        <span>Show body preview in the toast <span class="set-hint-inline">without clicking</span></span>
-        <button type="button" class="set-info" tabindex="0" title="Shows the first ~120 characters of the response body right in the collapsed toast, flattened to one line. Click the toast for the full, pretty-printed body regardless of this setting.">i</button>
-      </label>
-
-      <div class="set-actions">
-        <button type="button" id="setTestToast" class="mini-btn" title="Preview a toast on the page right now, whatever the filters say">Send test toast</button>
-      </div>
-     </div>
-
-     <div class="set-tab" data-tab="shortcuts" hidden>
-      <div class="set-group set-shortcuts">
-        <div class="set-label-row">
-          <div class="set-label">Keyboard Shortcuts</div>
-          <button type="button" class="set-info" tabindex="0" title="Shortcuts allow picking elements directly on the active webpage or side panel. Choose your preferred key combination or open Chrome shortcuts.">i</button>
-        </div>
-        <div class="set-grid">
-          <label class="set-field">
-            <span>Reveal API</span>
-            <select id="setShortcutReveal"></select>
-          </label>
-          <label class="set-field">
-            <span>Inspect CSS</span>
-            <select id="setShortcutInspect"></select>
-          </label>
-        </div>
-        <div class="set-shortcut-chrome-row">
-          <button type="button" id="openShortcutsBtn" class="mini-btn" title="Open Chrome extension shortcuts settings">Configure Chrome global shortcuts &rarr;</button>
-        </div>
-      </div>
-     </div>
-
-      <div class="set-divider"></div>
-      <div class="set-actions">
-        <button type="button" id="setReset" class="mini-btn">Reset to defaults</button>
-        <span class="set-about">Made by <a href="https://github.com/Armstain" target="_blank" rel="noopener">Adnan</a> · <a href="https://github.com/Armstain/NetLens" target="_blank" rel="noopener">GitHub</a> · <a href="https://armstain.github.io/netlens-website/" target="_blank" rel="noopener">Website</a> · <a href="https://github.com/Armstain/NetLens/issues" target="_blank" rel="noopener">Report an issue</a></span>
-      </div>
     </div>
-  </div>
+
+    <dialog id="setResetDialog" aria-labelledby="setResetTitle" aria-describedby="setResetScope">
+      <h2 id="setResetTitle">Reset settings?</h2>
+      <p id="setResetScope">This restores defaults for General, Capture and Toasts. Your AI access settings and custom decoding rules will stay unchanged.</p>
+      <div>
+        <button type="button" class="mini-btn" id="setResetCancel" autofocus>Cancel</button>
+        <button type="button" class="mini-btn" id="setResetConfirm">Reset settings</button>
+      </div>
+    </dialog>
+  </section>
 
   <div id="decoderPanel" class="decoder-panel" hidden>
     <div class="decoder-panel-head">

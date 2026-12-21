@@ -399,15 +399,19 @@
     setEls.position.value = s.position;
     setEls.dedupe.checked = s.dedupe;
     setEls.bodyPeek.checked = s.bodyPeek;
-    for (const chip of statusChipsEl.children) chip.classList.toggle('on', !!s.status[chip.dataset.key]);
-    for (const chip of methodChipsEl.children) chip.classList.toggle('on', methodOn(chip.dataset.key));
+    const markChip = (chip, on, partial = false) => {
+      chip.classList.toggle('on', on);
+      chip.classList.toggle('partial', partial);
+      chip.setAttribute('aria-pressed', partial ? 'mixed' : String(on));
+    };
+    for (const chip of statusChipsEl.children) markChip(chip, !!s.status[chip.dataset.key]);
+    for (const chip of methodChipsEl.children) markChip(chip, methodOn(chip.dataset.key));
     // A group chip is 'partial' when the per-method list underneath disagrees
     // with itself — otherwise expanding it would contradict what it shows.
     for (const chip of methodGroupChipsEl.children) {
       const members = TOAST_METHOD_GROUPS[chip.dataset.key];
       const onCount = members.filter(methodOn).length;
-      chip.classList.toggle('on', onCount > 0);
-      chip.classList.toggle('partial', onCount > 0 && onCount < members.length);
+      markChip(chip, onCount > 0, onCount > 0 && onCount < members.length);
     }
     settingsBody.classList.toggle('off', !s.enabled);
   }
@@ -476,6 +480,7 @@
     shortcutEls.inspect.addEventListener('change', () => saveShortcuts({ inspect: shortcutEls.inspect.value }));
   }
   if (shortcutEls.openBtn) {
+    shortcutEls.openBtn.hidden = typeof browser !== 'undefined' && !!browser.runtime.getBrowserInfo;
     shortcutEls.openBtn.addEventListener('click', () => {
       chrome.tabs.create({ url: 'chrome://extensions/shortcuts' });
     });
@@ -494,24 +499,22 @@
   }
 
   const themeEl = document.getElementById('setTheme');
-  const applyTheme = (t) => {
-    if (t === 'light' || t === 'dark') {
-      document.documentElement.dataset.theme = t;
-      localStorage.setItem('netlensTheme', t);
-    } else {
-      delete document.documentElement.dataset.theme;
-      localStorage.removeItem('netlensTheme');
-    }
+  const renderTheme = (value) => {
+    const theme = value === 'light' || value === 'dark' ? value : 'system';
+    themeEl.querySelector(`input[value="${theme}"]`).checked = true;
+    if (theme === 'system') delete document.documentElement.dataset.theme;
+    else document.documentElement.dataset.theme = theme;
   };
-  if (themeEl) {
-    themeEl.value = document.documentElement.dataset.theme || 'system';
-    themeEl.addEventListener('change', () => applyTheme(themeEl.value));
-    window.addEventListener('storage', (e) => {
-      if (e.key !== 'netlensTheme') return;
-      applyTheme(e.newValue);
-      themeEl.value = e.newValue || 'system';
-    });
-  }
+  const saveTheme = (theme) => {
+    renderTheme(theme);
+    if (theme === 'system') localStorage.removeItem('netlensTheme');
+    else localStorage.setItem('netlensTheme', theme);
+  };
+  renderTheme(document.documentElement.dataset.theme);
+  themeEl.addEventListener('change', (e) => saveTheme(e.target.value));
+  window.addEventListener('storage', (e) => {
+    if (e.key === 'netlensTheme') renderTheme(e.newValue);
+  });
 
   const maxBodyEl = document.getElementById('setMaxBody');
   const maxBodyWarnEl = document.getElementById('setMaxBodyWarn');
@@ -537,46 +540,113 @@
     override: document.getElementById('setMcpOverride'),
     status: document.getElementById('setMcpStatus'),
     servers: document.getElementById('setMcpServers'),
+    setup: document.getElementById('setMcpSetup'),
+    client: document.getElementById('setMcpClient'),
+    instructions: document.getElementById('setMcpInstructions'),
+    register: document.getElementById('setMcpRegister'),
+    hint: document.getElementById('setMcpHint'),
+    reveal: document.getElementById('setMcpReveal'),
   };
+  function showMcpToken(visible) {
+    mcpEls.token.type = visible ? 'text' : 'password';
+    mcpEls.reveal.textContent = visible ? 'Hide' : 'Show';
+    mcpEls.reveal.setAttribute('aria-label', visible ? 'Hide token' : 'Show token');
+  }
+
   if (mcpEls.enabled) {
-    const MCP_STATUS_TEXT = {
-      off: '',
-      'no-token': 'paste the token below',
-      waiting: 'waiting for a server — is your AI client running?',
-      'auth-failed': 'token mismatch — copy it again',
-      connected: '● connected',
+    const clientInstructions = {
+      generic: 'Add a local server named netlens. Use npx as the command and pass -y and @armstain/netlens-mcp as separate arguments.',
+      claude: 'Run this in your project’s terminal, then start Claude Code.',
+      cursor: 'Merge this into Cursor’s mcp.json, then start the server in Cursor.',
+      desktop: 'Merge this into claude_desktop_config.json, then restart Claude Desktop.',
     };
-    const showMcpStatus = ({ status, servers }) => {
+    const renderClient = () => {
+      const client = mcpEls.client.value;
+      mcpEls.instructions.textContent = clientInstructions[client];
+      const command = 'npx -y @armstain/netlens-mcp';
+      if (client === 'generic') mcpEls.register.textContent = command;
+      else if (client === 'claude') mcpEls.register.textContent = `claude mcp add netlens -- ${command}`;
+      else mcpEls.register.textContent = JSON.stringify({
+        mcpServers: { netlens: { command: 'npx', args: ['-y', '@armstain/netlens-mcp'] } },
+      }, null, 2);
+    };
+    mcpEls.client.addEventListener('change', renderClient);
+    renderClient();
+    for (const block of mcpEls.setup.querySelectorAll('.mcp-command')) {
+      const code = block.querySelector('code');
+      const button = addCopyButton(block, () => code.textContent);
+      button.setAttribute('aria-live', 'polite');
+      button.setAttribute('aria-describedby', code.id);
+    }
+    mcpEls.reveal.addEventListener('click', () => showMcpToken(mcpEls.token.type === 'password'));
+    mcpEls.setup.addEventListener('toggle', () => {
+      if (!mcpEls.setup.open) showMcpToken(false);
+    });
+    const MCP_STATUS_TEXT = {
+      off: ['Access off', 'Follow the steps below to connect a client.'],
+      'no-token': ['Token required', 'Run the token command and paste the result below.'],
+      waiting: ['Waiting for a server', 'Start your AI client and check that its NetLens server is running.'],
+      'auth-failed': ['Token mismatch', 'Run the token command again and replace your saved token.'],
+      connected: ['Connected', 'Ask your AI client to list captured requests.'],
+    };
+    const updateConnect = () => {
+      const hasToken = !!mcpEls.token.value.trim();
+      mcpEls.enabled.disabled = !hasToken && !mcpEls.enabled.checked;
+      if (mcpEls.status.dataset.state === 'off') {
+        mcpEls.hint.textContent = hasToken ? 'Turn on the connection below to allow access.' : MCP_STATUS_TEXT.off[1];
+      }
+    };
+    let lastStatus;
+    const showMcpStatus = ({ status, servers = [] }) => {
+      const signature = JSON.stringify([status, servers]);
+      if (lastStatus === signature) return;
+      lastStatus = signature;
+      const [title, hint] = MCP_STATUS_TEXT[status] || MCP_STATUS_TEXT.off;
+      const previous = mcpEls.status.dataset.state;
+      mcpEls.status.dataset.state = status;
       mcpEls.status.textContent = status === 'connected'
-        ? `● ${servers.length} connected`
-        : MCP_STATUS_TEXT[status] || '';
-      mcpEls.servers.replaceChildren(...(servers || []).map((sv) => {
-        const row = document.createElement('div');
-        row.className = 'set-hint-inline';
+        ? `${title} · ${servers.length} server${servers.length === 1 ? '' : 's'}`
+        : title;
+      mcpEls.hint.textContent = hint;
+      if (previous !== status) {
+        if (status === 'connected') {
+          if (mcpEls.setup.contains(document.activeElement)) mcpEls.setup.querySelector('summary').focus();
+          mcpEls.setup.open = false;
+        } else if (status === 'auth-failed' || status === 'no-token') {
+          mcpEls.setup.open = true;
+        }
+      }
+      updateConnect();
+      mcpEls.servers.replaceChildren(...servers.map((sv) => {
+        const row = document.createElement('li');
         row.title = sv.cwd || '';
-        row.textContent = `${sv.client || 'AI client'} · ${sv.project || '?'} · :${sv.port}`;
+        row.textContent = [sv.client || 'AI client', sv.project, `:${sv.port}`].filter(Boolean).join(' · ');
         return row;
       }));
     };
-    let mcpSettings = {};
+    const basePort = (value) => Math.max(Number(mcpEls.port.min),
+      Math.min(Number(mcpEls.port.max), Math.round(Number(value) || 17373)));
     const saveMcp = () => {
-      mcpSettings = {
+      const mcpSettings = {
         enabled: mcpEls.enabled.checked,
         token: mcpEls.token.value.trim(),
-        port: Number(mcpEls.port.value) || 17373,
+        port: basePort(mcpEls.port.value),
         allowReplay: mcpEls.replay.checked,
         allowOverride: mcpEls.override.checked,
       };
+      mcpEls.port.value = String(mcpSettings.port);
+      updateConnect();
       chrome.storage.local.set({ netlensMcp: mcpSettings });
     };
     try {
       chrome.storage.local.get(['netlensMcp'], (res) => {
-        mcpSettings = (res && res.netlensMcp) || {};
+        const mcpSettings = (res && res.netlensMcp) || {};
         mcpEls.enabled.checked = !!mcpSettings.enabled;
         mcpEls.token.value = mcpSettings.token || '';
-        mcpEls.port.value = String(mcpSettings.port || 17373);
+        mcpEls.port.value = String(basePort(mcpSettings.port));
         mcpEls.replay.checked = !!mcpSettings.allowReplay;
         mcpEls.override.checked = !!mcpSettings.allowOverride;
+        updateConnect();
       });
       chrome.runtime.sendMessage({ type: 'netlens:mcp:getStatus' }, (res) => {
         if (!chrome.runtime.lastError && res) showMcpStatus(res);
@@ -585,6 +655,9 @@
     chrome.runtime.onMessage.addListener((msg) => {
       if (msg && msg.type === 'netlens:mcp:status') showMcpStatus(msg);
     });
+    showMcpToken(false);
+    updateConnect();
+    mcpEls.token.addEventListener('input', updateConnect);
     mcpEls.enabled.addEventListener('change', saveMcp);
     mcpEls.replay.addEventListener('change', saveMcp);
     mcpEls.override.addEventListener('change', saveMcp);
@@ -635,7 +708,14 @@
     saveSettings({ ...TOAST_PRESETS[btn.dataset.preset], enabled: true });
   });
 
+  const resetDialog = document.getElementById('setResetDialog');
+  const resetResult = document.getElementById('setResetResult');
   document.getElementById('setReset').addEventListener('click', () => {
+    resetResult.textContent = '';
+    resetDialog.showModal();
+  });
+  document.getElementById('setResetCancel').addEventListener('click', () => resetDialog.close());
+  document.getElementById('setResetConfirm').addEventListener('click', () => {
     toastSettings = normalizeToastSettings(null);
     saveSettings({});
     saveShortcuts(normalizeShortcuts(null));
@@ -644,20 +724,52 @@
       captureAllLogsEl.checked = true;
       chrome.storage.local.set({ netlensCaptureAllLogs: true });
     }
-    if (themeEl) {
-      themeEl.value = 'system';
-      applyTheme('system');
-    }
+    saveTheme('system');
     if (maxBodyEl) {
       maxBodyEl.value = '204800';
       maxBodyWarnEl.hidden = true;
       chrome.storage.local.set({ netlensMaxBody: 204800 });
     }
+    resetDialog.close();
+    resetResult.textContent = 'Defaults restored.';
+    setTimeout(() => { resetResult.textContent = ''; }, 3000);
   });
 
-  document.getElementById('setTestToast').addEventListener('click', () => {
-    if (currentTabId == null) return;
-    chrome.tabs.sendMessage(currentTabId, { type: 'netlens:toast:test' }, () => { void chrome.runtime.lastError; });
+  const testToastBtn = document.getElementById('setTestToast');
+  const testToastResult = document.getElementById('setTestToastResult');
+  let testToastTimer;
+  testToastBtn.addEventListener('click', async () => {
+    clearTimeout(testToastTimer);
+    testToastBtn.disabled = true;
+    testToastResult.classList.remove('set-warning');
+    testToastResult.textContent = 'Sending to the active page…';
+    try {
+      const api = globalThis.browser || chrome;
+      const [tab] = await api.tabs.query({ active: true, currentWindow: true });
+      if (tab?.id == null || !/^(https?|file):/.test(tab.url || '')) {
+        testToastResult.textContent = 'Open a website to preview a toast. Browser pages don’t allow extensions.';
+        return;
+      }
+      const send = () => api.tabs.sendMessage(tab.id, { type: 'netlens:toast:test' });
+      let result = await send().catch(() => null);
+      if (!result) {
+        const files = api.runtime.getManifest().content_scripts.find((entry) => entry.js?.includes('content.js')).js;
+        await api.scripting.executeScript({ target: { tabId: tab.id }, files });
+        result = await send();
+      }
+      if (!result?.ok) {
+        testToastResult.textContent = 'The page couldn’t display the preview. Reload it and try again.';
+        return;
+      }
+      const corner = result.position || toastSettings.position;
+      testToastResult.textContent = `Test toast sent to the ${corner} corner of the page.`;
+      testToastTimer = setTimeout(() => { testToastResult.textContent = ''; }, 4000);
+    } catch {
+      testToastResult.textContent = 'NetLens can’t reach this page. Check site access or try another website.';
+      testToastResult.classList.add('set-warning');
+    } finally {
+      testToastBtn.disabled = false;
+    }
   });
 
   // MV3 extension pages default to a CSP with no 'unsafe-eval', which a
@@ -1254,14 +1366,20 @@
     const btn = document.createElement('button');
     btn.className = 'copy-btn';
     btn.textContent = label;
-    btn.addEventListener('click', (e) => {
+    let feedbackTimer;
+    btn.addEventListener('click', async (e) => {
       e.stopPropagation();
       const value = typeof text === 'function' ? text() : text;
-      navigator.clipboard.writeText(value).then(() => {
+      clearTimeout(feedbackTimer);
+      try {
+        await navigator.clipboard.writeText(value);
         btn.textContent = 'Copied';
         btn.classList.add('copied');
-        setTimeout(() => { btn.textContent = label; btn.classList.remove('copied'); }, 1200);
-      });
+      } catch {
+        btn.textContent = 'Copy failed';
+        btn.classList.remove('copied');
+      }
+      feedbackTimer = setTimeout(() => { btn.textContent = label; btn.classList.remove('copied'); }, 1600);
     });
     container.appendChild(btn);
     return btn;
@@ -4342,6 +4460,7 @@
   } catch {}
 
   window.addEventListener('keydown', (e) => {
+    if (resetDialog.open) return;
     const tag = (e.target && e.target.tagName || '').toLowerCase();
     if (tag === 'input' || tag === 'textarea' || tag === 'select' || (e.target && e.target.isContentEditable)) return;
     if (typeof matchesShortcut === 'function') {
@@ -4604,25 +4723,55 @@
   const settingsBtn = document.getElementById('settingsBtn');
   const settingsPanel = document.getElementById('settingsPanel');
   if (settingsBtn && settingsPanel) {
-    const closeSettings = () => closeSlidePanel(settingsPanel);
-    slidePanels.push({ el: settingsPanel, close: closeSettings });
-    settingsBtn.addEventListener('click', () => {
-      if (settingsPanel.hidden) openSlidePanel(settingsPanel); else closeSettings();
-    });
-    document.getElementById('settingsPanelClose').addEventListener('click', closeSettings);
-    const setTabBtns = Array.from(settingsPanel.querySelectorAll('.set-tab-btn'));
-    const setTabs = Array.from(settingsPanel.querySelectorAll('.set-tab'));
-    for (const btn of setTabBtns) {
-      btn.addEventListener('click', () => {
-        for (const b of setTabBtns) {
-          b.classList.toggle('active', b === btn);
-          b.setAttribute('aria-selected', String(b === btn));
-        }
-        for (const t of setTabs) t.hidden = t.dataset.tab !== btn.dataset.setTab;
+    const tabs = Array.from(settingsPanel.querySelectorAll('[role="tab"]'));
+    const activateTab = (tab) => {
+      for (const item of tabs) {
+        const selected = item === tab;
+        item.setAttribute('aria-selected', String(selected));
+        item.tabIndex = selected ? 0 : -1;
+        document.getElementById(item.getAttribute('aria-controls')).hidden = !selected;
+      }
+      showMcpToken(false);
+      settingsBody.scrollTop = 0;
+      tab.focus();
+    };
+    for (const [index, tab] of tabs.entries()) {
+      tab.addEventListener('click', () => activateTab(tab));
+      tab.addEventListener('keydown', (e) => {
+        const next = {
+          ArrowLeft: (index + tabs.length - 1) % tabs.length,
+          ArrowRight: (index + 1) % tabs.length,
+          Home: 0,
+          End: tabs.length - 1,
+        }[e.key];
+        if (next === undefined) return;
+        e.preventDefault();
+        activateTab(tabs[next]);
       });
     }
+
+    const markSettingsOpen = (open) => {
+      settingsBtn.classList.toggle('active', open);
+      settingsBtn.setAttribute('aria-expanded', String(open));
+    };
+    const closeSettings = () => {
+      if (resetDialog.open) resetDialog.close();
+      if (settingsPanel.contains(document.activeElement)) settingsBtn.focus();
+      showMcpToken(false);
+      markSettingsOpen(false);
+      closeSlidePanel(settingsPanel);
+    };
+    slidePanels.push({ el: settingsPanel, close: closeSettings });
+    settingsBtn.addEventListener('click', () => {
+      if (settingsPanel.hidden) {
+        openSlidePanel(settingsPanel);
+        markSettingsOpen(true);
+        tabs.find((tab) => tab.tabIndex === 0).focus();
+      } else closeSettings();
+    });
+    document.getElementById('settingsPanelClose').addEventListener('click', closeSettings);
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && !settingsPanel.hidden) closeSettings();
+      if (e.key === 'Escape' && !settingsPanel.hidden && !resetDialog.open && !e.defaultPrevented) closeSettings();
     });
   }
 
