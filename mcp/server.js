@@ -169,9 +169,9 @@ function notConnectedMessage() {
   if (bindError) return bindError;
   return [
     'The NetLens extension is not connected.',
-    'In the browser: open the NetLens side panel → Settings (gear) → "AI access (MCP)",',
-    `turn it on, and paste this server's token (run \`${tokenCommand()}\`).`,
-    `The base port there must be ${BASE_PORT} (this server listens on ${port || 'no port yet'}). The extension retries every few seconds.`,
+    'Open the NetLens side panel → Settings → AI → Connection setup.',
+    `Paste this server's token (run \`${tokenCommand()}\`), then turn on "Connect to NetLens MCP".`,
+    `The base port in Advanced connection settings must be ${BASE_PORT} (this server listens on ${port || 'no port yet'}). The extension retries every few seconds.`,
   ].join(' ');
 }
 

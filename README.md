@@ -69,17 +69,18 @@ AI client ──stdio──▶ netlens-mcp ◀──ws://127.0.0.1:17373── N
 
 **Setup** (Node 18 or newer)
 
-1. Print the server's token. The first run creates it:
-   ```sh
-   npx -y @armstain/netlens-mcp --token
-   ```
-2. Register the server with your AI client:
+1. Register NetLens in any MCP client that can launch a local server over stdio. Set the command to `npx` and supply two arguments, `-y` and `@armstain/netlens-mcp`.
    - Claude Code: `claude mcp add netlens -- npx -y @armstain/netlens-mcp`
    - Cursor, Claude Desktop and others:
      ```json
      { "mcpServers": { "netlens": { "command": "npx", "args": ["-y", "@armstain/netlens-mcp"] } } }
      ```
-3. In NetLens, go to **Settings → AI access (MCP)**, turn it on and paste the token. It shows **● connected** once your AI client is running.
+2. Run this command in a terminal and copy the token it prints. The first run creates the token and saves it to `~/.netlens-mcp/token`.
+   ```sh
+   npx -y @armstain/netlens-mcp --token
+   ```
+3. In the NetLens side panel, open **Settings → AI** and paste the token under **Connection setup**.
+4. Turn on **Connect to NetLens MCP**. Once your AI client starts the server, the panel shows **Connected** and lists the server.
 
 To run it from a checkout instead, `cd mcp && npm install`, then use `node /path/to/NetLens/mcp/server.js` in place of `npx -y @armstain/netlens-mcp` above.
 
