@@ -75,7 +75,7 @@
   } catch {}
 
   const TOAST_CSS = `
-    :host { all: initial; }
+    :host { all: initial !important; }
     .stack {
       position: fixed; z-index: 2147483647;
       display: flex; gap: 6px;
@@ -162,6 +162,8 @@
   // Keyed by method + path + status class, so a 200 that turns into a 500 opens
   // a fresh toast instead of quietly incrementing the old one.
   const liveToasts = new Map();
+  const previewKey = Symbol('preview');
+  const liveCount = () => liveToasts.size - (liveToasts.has(previewKey) ? 1 : 0);
 
   // ponytail: an `html { transform }` re-parents position:fixed and lands the
   // stack in the wrong corner (cosmetic, still readable). Upgrade path: the
@@ -205,7 +207,7 @@
     entry.el.classList.remove('in');
     setTimeout(() => {
       entry.el.remove();
-      if (!liveToasts.size) {
+      if (!liveCount()) {
         suppressed = 0;
         if (moreEl) { moreEl.remove(); moreEl = null; }
       }
@@ -378,7 +380,7 @@
       locateBtn.textContent = 'Locating…';
       setTimeout(() => { locateBtn.textContent = original; }, 1200);
     });
-    btns.appendChild(locateBtn);
+    if (d.id != null) btns.appendChild(locateBtn);
 
     card.appendChild(btns);
     return card;
@@ -399,14 +401,20 @@
 
   let toastSeq = 0;
 
-  function showToast(d) {
+  function showToast(d, preview = false) {
+    if (toastStack && !toastStack.isConnected) clearToasts();
     const path = pathOf(d.url);
     // With dedupe off every call gets its own row, so the key must never collide.
-    const key = toastSettings.dedupe
-      ? `${d.method} ${path} ${statusClass(d)}`
-      : `#${++toastSeq}`;
+    let key = previewKey;
+    if (!preview) {
+      key = toastSettings.dedupe ? `${d.method} ${path} ${statusClass(d)}` : `#${++toastSeq}`;
+    }
     const existing = liveToasts.get(key);
-    if (existing) {
+    if (preview && existing) {
+      clearTimeout(existing.timer);
+      existing.el.remove();
+      liveToasts.delete(key);
+    } else if (existing) {
       existing.hits++;
       existing.countEl.textContent = `×${existing.hits}`;
       // Keep the body the user is already reading; otherwise the card should
@@ -420,7 +428,7 @@
       return;
     }
 
-    if (liveToasts.size >= toastSettings.maxStack) {
+    if (!preview && liveCount() >= toastSettings.maxStack) {
       suppressed++;
       updateMore();
       return;
@@ -435,7 +443,7 @@
     line.className = 'line';
     const method = document.createElement('span');
     method.className = 'method';
-    method.textContent = d.method;
+    method.textContent = preview ? `Test · ${d.method}` : d.method;
     const status = document.createElement('span');
     status.className = 'status';
     status.textContent = d.failed || d.status === 0 ? (d.statusText || 'failed') : String(d.status);
@@ -479,7 +487,8 @@
     });
 
     liveToasts.set(key, entry);
-    stack.appendChild(el);
+    if (preview) stack.prepend(el);
+    else stack.appendChild(el);
     requestAnimationFrame(() => el.classList.add('in'));
     armDismiss(entry);
   }
@@ -639,9 +648,13 @@
     if (msg.type === 'netlens:toast:test') {
       // Bypasses toastMatch()/enabled on purpose — this is how a dev previews
       // the toast's look while it's still off or mid-tune, not live traffic.
-      showToast(TEST_TOASTS[testToastIdx]);
-      testToastIdx = (testToastIdx + 1) % TEST_TOASTS.length;
-      sendResponse({ ok: true });
+      try {
+        showToast(TEST_TOASTS[testToastIdx], true);
+        testToastIdx = (testToastIdx + 1) % TEST_TOASTS.length;
+        sendResponse({ ok: true, position: toastSettings.position });
+      } catch {
+        sendResponse({ ok: false });
+      }
       return;
     }
   });
