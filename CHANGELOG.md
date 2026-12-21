@@ -1,5 +1,13 @@
 # Changelog
 
+## 7.8
+
+- Settings now groups controls under General, Capture, Toasts and AI. The Done button and automatic save notice stay visible as you scroll.
+- General adds theme previews and keyboard shortcuts. Reset asks for confirmation and preserves AI access and custom decoding rules.
+- AI guides you through connecting any local stdio MCP client, with copyable commands, connection status and separate permissions for replay and response overrides.
+- Send test toast retries when the page has no listener and reports delivery problems. Previews work even with page toasts off or the live stack full.
+- Toast timing fields keep the `ms` unit on one line in narrow panels.
+
 ## 7.6
 
 - Light theme. Settings → General → Theme picks System (the default, follows the OS), Dark or Light. The panel opens in the saved theme without a flash.
