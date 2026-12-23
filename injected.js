@@ -179,76 +179,133 @@
   // One log call may hand over an object graph of any size, and this runs on
   // the page's own thread whether or not the panel is open, so the walk is
   // bounded in total as well as in depth and breadth.
-  const LOG_NODE_BUDGET = 2000;
+  const LOG_LIMITS = {
+    standard: { depth: 4, items: 50, nodes: 2000, chars: 1024 * 1024 },
+    deep: { depth: 8, items: 200, nodes: 6000, chars: 2 * 1024 * 1024 },
+    extended: { depth: 12, items: 500, nodes: 12000, chars: 5 * 1024 * 1024 },
+  };
+  let logLimits = LOG_LIMITS.standard;
 
-  function safeStringify(val, depth = 4, seen, budget) {
-    if (val instanceof Error) return `${val.message}\n${val.stack || ''}`;
-    if (typeof Element !== 'undefined' && val instanceof Element) return `[${val.tagName}]`;
-    if (typeof val === 'function') return `[Function ${val.name || 'anonymous'}]`;
-    // Neither survives the trip to the panel: postMessage cannot clone a
-    // symbol and runtime messaging cannot serialise a bigint, and either one
-    // takes every other capture in the batch (or the whole ring) down with it.
-    if (typeof val === 'bigint') return `${val}n`;
-    if (typeof val === 'symbol') return val.toString();
-    if (typeof val !== 'object' || val === null) return val;
-    // These have no enumerable keys, so the generic walk below would report
-    // every one of them as an empty object.
-    // Tag, not instanceof: a value from another frame has that frame's
-    // constructors and would fail the check.
-    let tag = '';
-    try { tag = Object.prototype.toString.call(val); } catch {}
-    try {
-      if (tag === '[object Date]') return Number.isNaN(val.getTime()) ? 'Invalid Date' : val.toISOString();
-      if (tag === '[object RegExp]') return String(val);
-    } catch {}
-    seen = seen || new WeakSet();
-    budget = budget || { left: LOG_NODE_BUDGET };
-    if (seen.has(val)) return '[Circular]';
-    if (depth <= 0) return Array.isArray(val) ? '[Array]' : '[Object]';
-    if (budget.left <= 0) return '[…]';
-    seen.add(val);
-    try {
-      const walk = (v) => { budget.left--; return safeStringify(v, depth - 1, seen, budget); };
-      if (Array.isArray(val)) return val.slice(0, 50).map(walk);
-      if (tag === '[object Map]') {
-        return { [`Map(${val.size})`]: Array.from(val).slice(0, 50).map(([k, v]) => [walk(k), walk(v)]) };
+  function captureArgs(args) {
+    const { depth, items } = logLimits;
+    let { nodes, chars } = logLimits;
+    let errorStack;
+    const ancestors = new WeakSet();
+    const reasons = new Set();
+    const clip = (text) => {
+      if (text.length > chars) {
+        reasons.add('text limit');
+        text = text.slice(0, chars);
       }
-      if (tag === '[object Set]') return { [`Set(${val.size})`]: Array.from(val).slice(0, 50).map(walk) };
-      const out = {};
-      let n = 0;
-      for (const k in val) {
-        if (++n > 50 || budget.left <= 0) { out['…'] = 'truncated'; break; }
-        // Reading an accessor runs page code: it can be slow, throw, or
-        // change state, all for a log line. DevTools leaves these unread too.
-        const desc = Object.getOwnPropertyDescriptor(val, k);
-        out[k] = desc && desc.get ? '[Getter]' : walk(val[k]);
+      chars -= text.length;
+      return text;
+    };
+    const stop = (i) => {
+      if (nodes <= 0) reasons.add('value limit');
+      else if (chars <= 0) reasons.add('text limit');
+      else if (i >= items) reasons.add('item limit');
+      else return false;
+      return true;
+    };
+    const walk = (val, remaining) => {
+      nodes--;
+      if (typeof val === 'string') return clip(val);
+      if (val === undefined || (typeof val === 'number' && !Number.isFinite(val))) return String(val);
+      if (typeof val === 'bigint') return clip(String(val) + 'n');
+      if (typeof val === 'symbol') return clip(String(val));
+      if (typeof val === 'function') return clip('[Function ' + (val.name || 'anonymous') + ']');
+      if (typeof val !== 'object' || val === null) return val;
+      if (ancestors.has(val)) return '[Circular]';
+      ancestors.add(val);
+      try {
+        if (typeof Element !== 'undefined' && val instanceof Element) return '[' + val.tagName + ']';
+        const tag = Object.prototype.toString.call(val);
+        if (tag === '[object Error]') {
+          const stack = String(val.stack || '');
+          const text = clip(stack && stack.includes(val.message) ? stack : String(val) + (stack ? '\n' + stack : ''));
+          if (remaining === depth && stack && !errorStack) errorStack = text;
+          return text;
+        }
+        if (tag === '[object Date]') return Number.isNaN(val.getTime()) ? 'Invalid Date' : val.toISOString();
+        if (tag === '[object RegExp]') return clip(String(val));
+        const array = Array.isArray(val);
+        if (!remaining) {
+          reasons.add('depth limit');
+          return array ? '[Array]' : '[Object]';
+        }
+        const read = (key) => {
+          const desc = Object.getOwnPropertyDescriptor(val, key);
+          if (!desc || desc.get) {
+            nodes--;
+            return desc ? '[Getter]' : '[Empty]';
+          }
+          return walk(val[key], remaining - 1);
+        };
+        if (array) {
+          const out = [];
+          for (let i = 0; i < val.length; i++) {
+            if (stop(i)) { out.push('[… truncated]'); break; }
+            out.push(read(i));
+          }
+          return out;
+        }
+        if (tag === '[object Map]' || tag === '[object Set]') {
+          const map = tag === '[object Map]';
+          const out = [];
+          for (const item of val) {
+            if (stop(out.length)) { out.push('[… truncated]'); break; }
+            if (map) {
+              const key = walk(item[0], remaining - 1);
+              if (stop(out.length)) { out.push('[… truncated]'); break; }
+              out.push([key, walk(item[1], remaining - 1)]);
+            } else out.push(walk(item, remaining - 1));
+          }
+          return { [(map ? 'Map' : 'Set') + '(' + val.size + ')']: out };
+        }
+        const out = Object.create(null);
+        let count = 0;
+        for (const key in val) {
+          if (!Object.hasOwn(val, key)) continue;
+          if (stop(count++) || key.length > chars) {
+            if (key.length > chars) reasons.add('text limit');
+            out['…'] = 'truncated';
+            break;
+          }
+          chars -= key.length;
+          out[key] = read(key);
+        }
+        return out;
+      } catch {
+        reasons.add('unreadable value');
+        return '[Unserializable]';
+      } finally {
+        ancestors.delete(val);
       }
-      return out;
-    } catch {
-      try { return String(val); } catch { return '[Unserializable]'; }
+    };
+    const safeArgs = [];
+    for (const arg of args) {
+      if (stop(0)) { safeArgs.push('[… truncated]'); break; }
+      safeArgs.push(walk(arg, depth));
     }
+    return { safeArgs, reasons, errorStack };
   }
 
   function enqueueLog(level, args, extra) {
     if (!logAllowed()) return;
-
-    // Serialised once and reused for the message: walking each argument a
-    // second time doubled the cost of every log for the same result.
-    const budget = { left: LOG_NODE_BUDGET };
-    const safeArgs = args.map((a) => safeStringify(a, 4, null, budget));
-    let message;
-    try {
-      message = safeArgs.map((s) => (typeof s === 'string' ? s : JSON.stringify(s))).join(' ');
-    } catch { message = '[unrenderable log]'; }
-
-    enqueue(Object.assign({
-      id: ++seq,
-      kind: 'log',
-      level,
-      message: truncate(message).body,
-      args: safeArgs,
-      startedAt: Date.now(),
-    }, extra));
+    const { safeArgs, reasons, errorStack } = captureArgs(args);
+    if (!extra) extra = { source: consoleLocation(), stack: errorStack };
+    if (typeof extra.stack === 'string' && extra.stack.length > logLimits.chars) {
+      extra.stack = extra.stack.slice(0, logLimits.chars);
+      reasons.add('stack limit');
+    }
+    const text = safeArgs.map((s) => typeof s === 'string' ? s : JSON.stringify(s)).join(' ');
+    const message = truncate(text).body;
+    enqueue({
+      id: ++seq, kind: 'log', level, message, args: safeArgs, startedAt: Date.now(),
+      logSize: text.length + message.length,
+      ...(reasons.size ? { logTruncated: [...reasons].join(', ') } : {}),
+      ...extra,
+    });
   }
 
   let captureAllLogs = true;
@@ -257,6 +314,10 @@
     if (event.source !== window || !event.data) return;
     if (event.data.__netlens_config && event.data.maxBody > 0) {
       MAX_BODY = clampMaxBody(event.data.maxBody);
+    }
+    const preset = event.data.logCapture;
+    if (event.data.__netlens_config && typeof preset === 'string' && Object.hasOwn(LOG_LIMITS, preset)) {
+      logLimits = LOG_LIMITS[preset];
     }
     if (event.data.__netlens_config && event.data.captureAllLogs !== undefined) {
       captureAllLogs = Boolean(event.data.captureAllLogs);
@@ -278,13 +339,24 @@
 
   for (const [level, orig] of LOG_METHODS) {
     if (typeof orig !== 'function') continue;
-    console[level] = function (...args) {
+    console[level] = function netlensConsole(...args) {
       try { orig.apply(console, args); } finally {
         if (captureAllLogs || level === 'error' || level === 'warn') {
           try { enqueueLog(level, args); } catch {}
         }
       }
     };
+  }
+
+  // V8 includes an Error heading, Firefox starts directly with the frames.
+  // Skip this helper, enqueueLog and our wrapper. Some engines omit stacks.
+  function consoleLocation() {
+    try {
+      const frames = new Error().stack.split('\n');
+      const caller = frames[frames[0].startsWith('Error') ? 4 : 3] || '';
+      const match = caller.match(/(?:^|@|\(|\s)((?:https?|file|blob|webpack|moz-extension|chrome-extension):.+?:\d+:\d+)\)?$/);
+      if (match) return match[1];
+    } catch {}
   }
 
   window.addEventListener('error', (e) => {

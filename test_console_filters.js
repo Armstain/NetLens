@@ -1,42 +1,11 @@
 const assert = require('assert');
 
-// Simulate the filtering logic from sidepanel.js
-function filterEntries(entries, opts) {
-  const {
-    filterText = '',
-    scope = 'all', // 'all' | 'api' | 'console'
-    logLevel = 'all',
-  } = opts;
+const { matchesScope, buildUrlTest, formatLog, logText, sameLog } = require('./net-format');
 
-  const q = filterText.toLowerCase();
-
-  return entries.filter((entry) => {
-    const isEntryLog = entry.kind === 'log';
-    const isEntryApi = (entry.contentType || '').includes('json');
-
-    // 1. Text search
-    let matchesText = true;
-    if (q) {
-      const hay = (entry.message || entry.url || '').toLowerCase();
-      matchesText = hay.includes(q);
-    }
-
-    // 2. Scope filter
-    let matchesScope = true;
-    if (scope === 'api') {
-      matchesScope = !isEntryLog && isEntryApi;
-    } else if (scope === 'console') {
-      matchesScope = isEntryLog;
-    }
-
-    // 3. Level filter (when on console)
-    let matchesLevel = true;
-    if (isEntryLog && scope === 'console' && logLevel !== 'all') {
-      matchesLevel = entry.level === logLevel;
-    }
-
-    return matchesText && matchesScope && matchesLevel;
-  });
+function filterEntries(entries, { filterText = '', scope = 'all', logLevel, logLevels = [] }) {
+  const levels = new Set(logLevel ? [logLevel] : logLevels);
+  const test = buildUrlTest(filterText);
+  return entries.filter((entry) => matchesScope(entry, scope, levels) && test(entry.message || entry.url));
 }
 
 // Mock dataset
@@ -100,4 +69,29 @@ const rSearchApi = filterEntries(sampleEntries, { scope: 'api', filterText: 'log
 assert.strictEqual(rSearchApi.length, 1);
 assert.strictEqual(rSearchApi[0].id, 2);
 
-console.log('All segmented scope and console filter tests passed!');
+const mixed = { scope: 'console', logLevels: ['warn', 'error'] };
+assert.deepStrictEqual(filterEntries(sampleEntries, mixed).map(e => e.id), [4, 5]);
+assert.deepStrictEqual(filterEntries(sampleEntries, { ...mixed, filterText: '/deprecated|typeerror/i' }).map(e => e.id), [4]);
+assert.strictEqual(filterEntries(sampleEntries, { ...mixed, scope: 'all' }).length, 8);
+assert.strictEqual(matchesScope({ kind: 'ws' }, 'api', new Set()), true);
+
+const log = {
+  kind: 'log', level: 'error', startedAt: new Date(2026, 0, 2, 12, 34, 56, 7).getTime(),
+  message: 'Short', args: ['Short preview', { nested: { id: 42 } }, false, null],
+  source: 'demo.js:1:2', stack: 'Error: failed\n  at demo.js:1:2',
+};
+assert.strictEqual(formatLog(log), [
+  '[12:34:56.007] ERROR', 'Short preview', '{', '  "nested": {', '    "id": 42', '  }', '}',
+  'false', 'null', 'Source: demo.js:1:2', 'Stack:', log.stack,
+].join('\n'));
+assert.strictEqual(logText(log), 'Short preview {"nested":{"id":42}} false null');
+assert.strictEqual(formatLog({ level: 'warn', message: 'Dropped logs', args: [] }), 'WARN\nDropped logs');
+assert.match(formatLog({ ...log, logTruncated: 'depth limit' }), /\[Truncated: depth limit\]$/);
+assert.equal(formatLog({ ...log, args: [log.stack] }).split('Error: failed').length, 2);
+assert.ok(sameLog(log, { ...log, startedAt: 5, id: 3 }));
+for (const changes of [
+  { args: ['Short preview', { nested: { id: 43 } }] }, { source: 'other.js' },
+  { stack: 'other' }, { level: 'warn' }, { logTruncated: 'depth limit' }, { kind: 'fetch' },
+]) assert.ok(!sameLog(log, { ...log, ...changes }));
+
+console.log('Console filtering, grouping and formatting tests passed!');

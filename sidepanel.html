@@ -33,14 +33,9 @@
       <button type="button" class="scope-btn" data-scope="api">API</button>
       <button type="button" class="scope-btn" data-scope="console">Console</button>
     </div>
-    <select id="logLevelFilter" class="filter-level-select" title="Filter console logs by type" hidden>
-      <option value="all">All</option>
-      <option value="error">Errors</option>
-      <option value="warn">Warn</option>
-      <option value="info">Info</option>
-      <option value="log">Log</option>
-      <option value="debug">Debug</option>
-    </select>
+    <div id="logToolbar" hidden>
+      <div id="logLevels" role="group" aria-label="Filter by log level"></div>
+    </div>
   </div>
 
   <div id="revealPanel" class="decoder-panel" hidden>
@@ -166,6 +161,14 @@
             <span>Capture all log types<small>Include log, info and debug messages alongside warnings and errors.</small></span>
             <input type="checkbox" role="switch" id="setCaptureAllLogs" />
           </label>
+          <label class="set-field">Object capture
+            <select id="setLogCapture">
+              <option value="standard">Standard · 4 levels, 50 items</option>
+              <option value="deep">Deep · 8 levels, 200 items</option>
+              <option value="extended">Extended · 12 levels, 500 items</option>
+            </select>
+          </label>
+          <p class="set-hint">Applies to new logs. Larger limits use more memory and can slow the page. A Truncated badge marks incomplete captures.</p>
         </section>
 
         <section class="set-group">

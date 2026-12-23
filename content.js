@@ -37,12 +37,17 @@
     try { window.postMessage({ __netlens_config: true, captureAllLogs }, '*'); } catch {}
   }
 
+  function syncLogCapture(logCapture) {
+    try { window.postMessage({ __netlens_config: true, logCapture }, '*'); } catch {}
+  }
+
   function syncMaxBody(maxBody) {
     try { window.postMessage({ __netlens_config: true, maxBody }, '*'); } catch {}
   }
 
   try {
-    chrome.storage.local.get(['netlensToastSettings', 'netlensShortcuts', 'netlensCaptureAllLogs', 'netlensMaxBody'], (res) => {
+    chrome.storage.local.get(['netlensToastSettings', 'netlensShortcuts', 'netlensCaptureAllLogs', 'netlensLogCapture', 'netlensMaxBody'], (res) => {
+      if (res && res.netlensLogCapture) syncLogCapture(res.netlensLogCapture);
       if (res && res.netlensMaxBody) syncMaxBody(Number(res.netlensMaxBody));
       if (res && res.netlensToastSettings) {
         toastSettings = normalizeToastSettings(res.netlensToastSettings);
@@ -71,6 +76,7 @@
       if (changes.netlensCaptureAllLogs) {
         syncLogConfig(Boolean(changes.netlensCaptureAllLogs.newValue));
       }
+      if (changes.netlensLogCapture) syncLogCapture(changes.netlensLogCapture.newValue || 'standard');
     });
   } catch {}
 
@@ -498,6 +504,7 @@
   }, true);
 
   function entryBytes(d) {
+    if (d.kind === 'log') return (d.logSize || 2 * (d.message || '').length) + (d.stack || '').length + 512;
     const req = typeof d.requestBody === 'string' ? d.requestBody.length : 0;
     const res = typeof d.responseBody === 'string' ? d.responseBody.length : 0;
     // Socket frames carry their payload on .data, not a body field.

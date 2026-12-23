@@ -45,6 +45,42 @@ function isLog(d) {
   return d.kind === 'log';
 }
 
+function logTime(startedAt) {
+  const t = new Date(startedAt);
+  if (!Number.isFinite(t.getTime())) return '';
+  return t.toTimeString().slice(0, 8) + '.' + String(t.getMilliseconds()).padStart(3, '0');
+}
+
+// A log's message is a capped preview. Always read the captured arguments
+// directly, including values hidden under a collapsed tree node.
+function logText(d, pretty = false) {
+  if (!Array.isArray(d.args) || !d.args.length) return d.message || '';
+  return d.args.map((v) => typeof v === 'string' ? v : JSON.stringify(v, null, pretty ? 2 : 0))
+    .join(pretty ? '\n' : ' ');
+}
+
+function formatLog(d) {
+  const time = logTime(d.startedAt);
+  const body = logText(d, true);
+  const lines = [(time ? '[' + time + '] ' : '') + (d.level || 'log').toUpperCase(), body];
+  if (d.source) lines.push('Source: ' + d.source);
+  if (d.stack && !body.includes(d.stack)) lines.push('Stack:\n' + d.stack);
+  if (d.logTruncated) lines.push('[Truncated: ' + d.logTruncated + ']');
+  return lines.join('\n');
+}
+
+function sameLog(a, b) {
+  return isLog(a) && isLog(b) && !a.logTruncated && !b.logTruncated &&
+    a.level === b.level && a.message === b.message && a.source === b.source &&
+    a.stack === b.stack && JSON.stringify(a.args) === JSON.stringify(b.args);
+}
+
+function matchesScope(d, scope, levels) {
+  if (scope === 'api') return !isLog(d) && (isSocket(d) || !!d.pending || isApi(d));
+  if (scope === 'console') return isLog(d) && (!levels.size || levels.has(d.level));
+  return true;
+}
+
 function isApi(d) {
   const ct = d.contentType || '';
   if (/^(image|font|audio|video)\/|text\/css|javascript|ecmascript|wasm|source-?map/i.test(ct)) return false;
@@ -411,6 +447,7 @@ function matchesShortcut(e, shortcutStr) {
 if (typeof module !== 'undefined') {
   module.exports = {
     fmtDuration, fmtSize, statusClass, isError, isLog, isApi, pathOf,
+    logTime, logText, formatLog, sameLog, matchesScope,
     parseHeaderLines, formatHeaderLines,
     prettyJson, diffLines, collapseDiff,
     isSlow, isLarge, diagnose, SLOW_MS, LARGE_BYTES, isSocket,

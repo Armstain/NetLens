@@ -17,6 +17,7 @@ const MAX_BYTES = 40 * 1024 * 1024;
 // that never approach them, so a flat allowance covers it.
 function entryBytes(d) {
   if (!d) return 0;
+  if (d.kind === 'log') return (d.logSize || 2 * (d.message || '').length) + (d.stack || '').length + 512;
   const req = typeof d.requestBody === 'string' ? d.requestBody.length : 0;
   const res = typeof d.responseBody === 'string' ? d.responseBody.length : 0;
   // Socket frames carry their payload on .data, not a body field.

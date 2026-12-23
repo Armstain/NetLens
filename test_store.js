@@ -8,6 +8,8 @@ const { dayLabel } = require('./net-format.js');
 assert.strictEqual(entryBytes({ requestBody: 'ab', responseBody: 'cde' }), 517);
 assert.strictEqual(entryBytes({}), 512);
 assert.strictEqual(entryBytes(null), 0);
+assert.strictEqual(entryBytes({ kind: 'log', logSize: 4000, stack: 'abc' }), 4515);
+assert.strictEqual(entryBytes({ kind: 'log', message: 'legacy' }), 524);
 
 // 2. Non-string bodies (placeholders, nulls) cost nothing beyond the allowance
 assert.strictEqual(entryBytes({ requestBody: null, responseBody: undefined }), 512);

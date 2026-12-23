@@ -125,6 +125,49 @@ function load(extra) {
   count(log.args[0]);
   assert.ok(visited < 5000, `walked ${visited} nodes`);
   assert.ok(log.message.includes('truncated'));
+  assert.match(log.logTruncated, /value limit/);
+}
+
+// Capture settings are bounded presets. Repeated references are distinct
+// from cycles and only omitted data should trigger the truncation indicator.
+{
+  const page = load();
+  const shared = { id: 42 };
+  const tree = { a: { b: { c: { d: shared } } } };
+  page.console.log(tree, Array(51).fill(0));
+  page.config({ logCapture: 'deep' });
+  page.console.log(tree, Array(51).fill(0));
+  page.config({ logCapture: 'extended' });
+  page.config({ logCapture: '__proto__' });
+  page.console.log(Array(501).fill(1));
+  const cycle = { left: shared, right: shared };
+  cycle.self = cycle;
+  page.console.log(cycle, undefined, NaN, Infinity);
+  page.flush();
+  const [standard, deep, extended, refs] = page.entries();
+  assert.match(standard.logTruncated, /depth limit/);
+  assert.match(standard.logTruncated, /item limit/);
+  assert.strictEqual(deep.logTruncated, undefined);
+  assert.deepStrictEqual(deep.args, [tree, Array(51).fill(0)]);
+  assert.strictEqual(extended.args[0][499], 1);
+  assert.match(extended.logTruncated, /item limit/);
+  assert.deepStrictEqual(refs.args, [{ left: shared, right: shared, self: '[Circular]' }, 'undefined', 'NaN', 'Infinity']);
+}
+
+{
+  const page = load();
+  page.config({ maxBody: 1024 });
+  page.console.log('x'.repeat(2048));
+  page.console.log('y'.repeat(1024 * 1024 + 1));
+  page.console.error(new Error('broken'));
+  page.flush();
+  const [long, clipped, error] = page.entries();
+  assert.strictEqual(long.message.length, 1024);
+  assert.strictEqual(long.args[0].length, 2048);
+  assert.strictEqual(long.logTruncated, undefined);
+  assert.match(clipped.logTruncated, /text limit/);
+  assert.strictEqual(clipped.args[0].length, 1024 * 1024);
+  assert.match(error.stack, /Error: broken/);
 }
 
 // 7. Settings are never written into the site's own localStorage, and keys an

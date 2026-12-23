@@ -200,20 +200,50 @@ body { display: flex; flex-direction: column; }
   color: var(--violet);
 }
 
-.filter-level-select {
-  height: 28px;
-  font-family: var(--mono);
-  font-size: 11px;
-  color: var(--text);
-  background-color: var(--surface-2);
-  border: 1px solid var(--border-strong);
-  border-radius: 6px;
-  padding: 0 6px;
+#logToolbar:not([hidden]) { display: contents; }
+#logLevels {
+  order: 1;
+  flex: 1 0 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.log-filter {
+  display: inline-flex;
+  flex: 1 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 4px 5px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--muted);
+  font: 500 11px var(--sans);
   cursor: pointer;
 }
-.filter-level-select:focus-visible {
-  outline: 2px solid var(--indigo);
-  outline-offset: 1px;
+.log-filter span { font: 600 10px var(--mono); }
+.log-filter:hover { border-color: var(--border-strong); }
+.log-filter[aria-pressed="true"] {
+  border-color: color-mix(in srgb, currentColor 50%, transparent);
+  background: color-mix(in srgb, currentColor 9%, transparent);
+}
+.log-level-all { color: var(--violet); }
+#logToolbar .copy-btn {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  background: transparent;
+  border-color: transparent;
+}
+#logToolbar .copy-btn svg { width: 16px; height: 16px; }
+#logToolbar .copy-btn:enabled:hover { background: var(--surface-2); border-color: var(--border-strong); }
+#logToolbar .copy-btn:disabled { color: var(--faint); opacity: .5; cursor: default; }
+@media (max-width: 410px) {
+  #logLevels { gap: 2px; }
+  .log-filter { gap: 3px; padding: 4px 2px; font-size: 10px; }
 }
 
 /* ------------------------------------------------------------------ list */
@@ -302,11 +332,42 @@ body { display: flex; flex-direction: column; }
 .log-level-warn { color: var(--amber); }
 .log-level-info { color: var(--info); }
 .log-level-log { color: var(--slate); }
-.log-level-debug { color: var(--slate-dim); }
+.log-level-debug { color: var(--muted); }
+.log-line { display: flex; align-items: center; padding-right: 6px; }
+.log-line:hover, .log-row.open .log-line { background: var(--surface); }
+.log-line .row-head { flex: 1; padding-right: 6px; }
+.log-line .method { min-width: 32px; }
+.log-line .dur { font-size: 10px; color: var(--muted); }
+.log-line .copy-btn {
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  font-size: 14px;
+  background: transparent;
+  border-color: transparent;
+}
+.log-line .copy-btn:hover { background: var(--surface-2); }
+.copy-btn.copy-failed { color: var(--red); }
+.log-repeats {
+  margin-left: 6px;
+  padding: 2px 5px;
+  border: 1px solid var(--border-strong);
+  border-radius: 5px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font: 600 10px var(--mono);
+  cursor: pointer;
+}
+.log-repeats:hover, .log-repeats[aria-expanded="true"] { color: var(--indigo); border-color: currentColor; }
+.log-truncated { font: 500 10px var(--sans); color: var(--amber); }
+.log-note { padding: 8px 12px 0; }
+.log-tabs { flex-wrap: wrap; }
+.log-tabs .copy-btn { margin-left: auto; }
+.log-tabs .copy-btn, .log-line .copy-btn, #logToolbar .copy-btn { position: static; float: none; }
+.log-body { overflow-wrap: anywhere; }
 .log-row .path { direction: ltr; text-align: left; }
-.log-detail-inner { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 8px; }
-.log-stack { color: var(--muted); font-size: 11px; }
-.log-source { padding: 0; }
 
 /* --------------------------------------------------------------- details */
 .row-detail {
@@ -2370,4 +2431,4 @@ select:hover:not(:disabled) { border-color: var(--faint); background-color: var(
 select:focus-visible { outline: 2px solid var(--indigo); outline-offset: 1px; }
 select:disabled { opacity: 0.5; cursor: default; }
 select option { background: var(--surface); color: var(--text); }
-.filter-level-select, .replay-line select, .set-field select, .manual-select { padding-right: 24px; min-width: 0; }
+.replay-line select, .set-field select, .manual-select { padding-right: 24px; min-width: 0; }

@@ -32,6 +32,22 @@ Pin the NetLens icon and click it to open the side panel (the sidebar on Firefox
 - Captures `WebSocket` and `EventSource` traffic too, grouped one row per connection with frames nested underneath
 - Saved sessions persist to IndexedDB, so history survives closing the panel, navigating away and closing the tab
 
+## Console logs
+
+Use the copy icon on a log row to copy the timestamp, level, captured arguments, and any available source and stack trace. You can leave the row collapsed. Expand it for **Pretty**, **Raw**, and, when available, **Stack** views with their own copy buttons.
+
+In **Console**, select one or more levels or choose **All** to reset them. The counts reflect the current search. Click a repeat count to see individual timestamps. The clipboard icon next to **Console** copies every matching occurrence in display order, even when grouped.
+
+Under **Settings → Capture → Object capture**, choose how much of each new log to keep. The item limit applies to each collection. Value and text budgets are shared across arguments.
+
+| Preset | Depth | Items | Values | Text characters |
+| --- | ---: | ---: | ---: | ---: |
+| Standard (default) | 4 | 50 | 2,000 | 1,048,576 |
+| Deep | 8 | 200 | 6,000 | 2,097,152 |
+| Extended | 12 | 500 | 12,000 | 5,242,880 |
+
+**Truncated** indicates that some data was omitted during capture. The full-log copy includes the reason. A shortened row preview alone has no effect on what gets copied. Review copied logs for sensitive data before sharing.
+
 ## Inspect CSS
 
 - Click the crosshair in the top bar, then hover anything on the page — the side panel shows its CSS live, and clicking locks the element so you can read and copy it

@@ -11,7 +11,9 @@
   const pulseEl = document.getElementById('pulse');
   const filterEl = document.getElementById('filter');
   const scopeBtns = Array.from(document.querySelectorAll('.scope-btn'));
-  const logLevelFilterEl = document.getElementById('logLevelFilter');
+  const logToolbar = document.getElementById('logToolbar');
+  const logLevels = document.getElementById('logLevels');
+  const selectedLevels = new Set();
   let currentScope = 'all';
   const pauseBtn = document.getElementById('pauseBtn');
   const clearBtn = document.getElementById('clearBtn');
@@ -255,7 +257,11 @@
         buildSeparatorContent(current.separatorEl, current.url, current.timestamp, false);
       }
       const openRows = listEl.querySelectorAll('.row.open');
-      openRows.forEach(r => r.classList.remove('open'));
+      openRows.forEach(r => {
+        r.classList.remove('open');
+        r.querySelector('.row-head')?.setAttribute('aria-expanded', 'false');
+        if (r.logData) r.querySelector('.row-detail').inert = true;
+      });
     }
 
     const containerEl = document.createElement('div');
@@ -487,9 +493,14 @@
   }
 
   const captureAllLogsEl = document.getElementById('setCaptureAllLogs');
+  const logCaptureEl = document.getElementById('setLogCapture');
+  logCaptureEl.addEventListener('change', () => {
+    chrome.storage.local.set({ netlensLogCapture: logCaptureEl.value });
+  });
   if (captureAllLogsEl) {
     try {
-      chrome.storage.local.get(['netlensCaptureAllLogs'], (res) => {
+      chrome.storage.local.get(['netlensCaptureAllLogs', 'netlensLogCapture'], (res) => {
+        logCaptureEl.value = res?.netlensLogCapture || 'standard';
         captureAllLogsEl.checked = res && res.netlensCaptureAllLogs !== undefined ? !!res.netlensCaptureAllLogs : true;
       });
     } catch {}
@@ -722,7 +733,8 @@
     resetToolbar();
     if (captureAllLogsEl) {
       captureAllLogsEl.checked = true;
-      chrome.storage.local.set({ netlensCaptureAllLogs: true });
+      logCaptureEl.value = 'standard';
+      chrome.storage.local.set({ netlensCaptureAllLogs: true, netlensLogCapture: 'standard' });
     }
     saveTheme('system');
     if (maxBodyEl) {
@@ -1136,6 +1148,7 @@
 
   function updateCount() {
     emptyEl.classList.toggle('visible', entries.length === 0);
+    refreshLogGroups();
     applyFilter(); // owns the count badge and the filtered-empty state
   }
 
@@ -1358,28 +1371,41 @@
     container.appendChild(table);
   }
 
+  const COPY_LOG_ICON = '<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h1"/>';
+  const COPY_LOG_LIST_ICON = '<rect x="8" y="2" width="8" height="4" rx="1.5"/><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2M8 11h8M8 16h8"/>';
+
   // `text` can be a function instead of a string, for a caller whose value
   // has to be computed at click time rather than when the button is built —
   // the replay panel's cURL export, where the fields can change after the
   // button exists.
-  function addCopyButton(container, text, label = 'Copy') {
+  function addCopyButton(container, text, label = 'Copy', icon = null) {
     const btn = document.createElement('button');
     btn.className = 'copy-btn';
-    btn.textContent = label;
+    const render = (state) => {
+      const title = state || label;
+      if (icon) {
+        btn.title = title;
+        btn.setAttribute('aria-label', title);
+        const glyph = state === 'Copied' ? '<path d="M4 12l5 5L20 6"/>'
+          : state === 'Copy failed' ? '<circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 4h.01"/>' : icon;
+        btn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${glyph}</svg>`;
+      } else btn.textContent = title;
+      btn.classList.toggle('copied', state === 'Copied');
+      btn.classList.toggle('copy-failed', state === 'Copy failed');
+    };
+    render();
     let feedbackTimer;
     btn.addEventListener('click', async (e) => {
       e.stopPropagation();
-      const value = typeof text === 'function' ? text() : text;
       clearTimeout(feedbackTimer);
       try {
+        const value = typeof text === 'function' ? text() : text;
         await navigator.clipboard.writeText(value);
-        btn.textContent = 'Copied';
-        btn.classList.add('copied');
+        render('Copied');
       } catch {
-        btn.textContent = 'Copy failed';
-        btn.classList.remove('copied');
+        render('Copy failed');
       }
-      feedbackTimer = setTimeout(() => { btn.textContent = label; btn.classList.remove('copied'); }, 1600);
+      feedbackTimer = setTimeout(() => render(), 1600);
     });
     container.appendChild(btn);
     return btn;
@@ -1420,7 +1446,7 @@
     if (d.__bodyHay !== undefined) return d.__bodyHay;
     const low = (s) => (typeof s === 'string' ? s.slice(0, BODY_SEARCH_CAP).toLowerCase() : '');
     d.__bodyHay = d.kind === 'log'
-      ? { log: low(`${d.message || ''}\n${d.stack || ''}`) }
+      ? { log: low(`${d.source || ''}\n${d.stack || ''}`) }
       : { response: low(d.responseBody), payload: low(d.requestBody) };
     return d.__bodyHay;
   }
@@ -1431,6 +1457,7 @@
     const toggle = () => {
       const open = row.classList.toggle('open');
       head.setAttribute('aria-expanded', String(open));
+      if (row.logData) detail.inert = !open;
       if (open) {
         if (!built) {
           built = true;
@@ -1455,74 +1482,157 @@
 
   function buildLogRow(d) {
     const row = document.createElement('div');
-    row.className = `row log-row log-${d.level}`;
+    row.className = 'row log-row log-' + d.level;
+    row.logData = d;
     row.dataset.hay = (d.message || '').toLowerCase();
     row.dataset.err = d.level === 'error' ? '1' : '0';
-    row.dataset.api = '0';
     row.dataset.kind = 'log';
     row.dataset.level = d.level || 'log';
+
+    const line = document.createElement('div');
+    line.className = 'log-line';
+    const repeats = document.createElement('button');
+    repeats.className = 'log-repeats';
+    repeats.hidden = true;
+    repeats.setAttribute('aria-expanded', 'false');
+    repeats.addEventListener('click', () => {
+      repeats.setAttribute('aria-expanded', String(repeats.getAttribute('aria-expanded') !== 'true'));
+      refreshLogGroups();
+    });
+    row.repeatButton = repeats;
 
     const head = document.createElement('div');
     head.className = 'row-head';
     head.tabIndex = 0;
     head.setAttribute('role', 'button');
     head.setAttribute('aria-expanded', 'false');
-
     const level = document.createElement('span');
-    level.className = `method log-level-${d.level}`;
-    level.textContent = LOG_LEVEL_LABELS[d.level] || (d.level || 'LOG').toUpperCase();
-
+    level.className = 'method log-level-' + d.level;
+    level.textContent = LOG_LEVEL_LABELS[d.level] || 'LOG';
     const msg = document.createElement('span');
     msg.className = 'path';
     const bdo = document.createElement('bdo');
     bdo.textContent = d.message || '';
     msg.appendChild(bdo);
     msg.title = d.message || '';
-
+    head.append(level, msg);
+    if (d.logTruncated) {
+      const hint = document.createElement('span');
+      hint.className = 'log-truncated';
+      hint.textContent = 'Truncated';
+      hint.title = d.logTruncated;
+      head.appendChild(hint);
+    }
     const time = document.createElement('span');
     time.className = 'dur';
-    if (d.startedAt) {
-      time.textContent = new Date(d.startedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-    }
-
-    head.append(level, msg, time);
-    row.appendChild(head);
-
+    time.textContent = logTime(d.startedAt);
+    head.appendChild(time);
+    line.append(repeats, head);
+    addCopyButton(line, () => formatLog(d), 'Copy full log', COPY_LOG_ICON);
     const detail = document.createElement('div');
     detail.className = 'row-detail';
-    const detailInner = document.createElement('div');
-    detailInner.className = 'row-detail-inner';
-    detail.appendChild(detailInner);
-    row.appendChild(detail);
-
-    attachRowToggle(row, head, detail, () => buildLogDetail(detailInner, d));
-
+    const inner = document.createElement('div');
+    inner.className = 'row-detail-inner';
+    detail.appendChild(inner);
+    row.append(line, detail);
+    attachRowToggle(row, head, detail, () => buildLogDetail(inner, d));
     return row;
   }
 
-  function buildLogDetail(container, d) {
-    const inner = document.createElement('div');
-    inner.className = 'log-detail-inner';
+  // Group only adjacent siblings in the same session. All occurrences remain
+  // separate entries for diagnostics, eviction, counts and filtered copying.
+  function refreshLogGroups() {
+    let leader;
+    let count = 0;
+    const finish = () => {
+      if (!leader) return;
+      const button = leader.repeatButton;
+      button.hidden = count < 2;
+      if (count < 2) return;
+      button.textContent = count + '×';
+      button.title = (button.getAttribute('aria-expanded') === 'true' ? 'Collapse ' : 'Show ') + count + ' occurrences';
+      button.setAttribute('aria-label', button.title);
+    };
+    for (const row of listEl.querySelectorAll('.log-row')) {
+      const prev = row.previousElementSibling;
+      // Log records are immutable. Compare the full arguments just once.
+      if (!prev?.logData) row.repeated = false;
+      else if (row.repeated === undefined) row.repeated = sameLog(prev.logData, row.logData);
+      if (!row.repeated) {
+        finish();
+        leader = row;
+        count = 0;
+      }
+      count++;
+      row.logLeader = leader;
+      row.hidden = row !== leader && leader.repeatButton.getAttribute('aria-expanded') !== 'true';
+    }
+    finish();
+  }
 
-    if (d.stack) {
-      const stackPre = document.createElement('pre');
-      stackPre.className = 'raw log-stack';
-      stackPre.textContent = d.stack;
-      inner.appendChild(stackPre);
-    }
+  function buildLogDetail(container, d) {
     if (d.source) {
-      const src = document.createElement('div');
-      src.className = 'detail-url log-source';
-      src.textContent = d.source;
-      inner.appendChild(src);
+      const source = document.createElement('div');
+      source.className = 'detail-url log-source';
+      source.textContent = d.source;
+      container.appendChild(source);
     }
-    if (Array.isArray(d.args) && d.args.length) {
-      const tree = document.createElement('div');
-      tree.className = 'jtree log-args';
-      tree.appendChild(jsonNode(null, d.args.length === 1 ? d.args[0] : d.args, true));
-      inner.appendChild(tree);
+    if (d.logTruncated) {
+      const note = document.createElement('div');
+      note.className = 'trunc-note log-note';
+      note.textContent = 'Truncated during capture (' + d.logTruncated + '). Copy includes all retained values.';
+      container.appendChild(note);
     }
-    container.appendChild(inner);
+    const tabs = document.createElement('div');
+    tabs.className = 'tabs log-tabs';
+    const body = document.createElement('div');
+    body.className = 'tab-body log-body';
+    container.append(tabs, body);
+    const args = d.args?.length ? d.args : [d.message || ''];
+    const value = args.length === 1 ? args[0] : args;
+    const names = d.stack ? ['Pretty', 'Raw', 'Stack'] : ['Pretty', 'Raw'];
+    const buttons = names.map((name) => {
+      const button = document.createElement('button');
+      button.className = 'tab';
+      button.textContent = name;
+      button.addEventListener('click', () => {
+        show(name);
+        refreshSearchIn(body);
+      });
+      tabs.appendChild(button);
+      return button;
+    });
+    function show(name) {
+      for (const button of buttons) {
+        const active = button.textContent === name;
+        button.classList.toggle('active', active);
+        button.setAttribute('aria-pressed', String(active));
+      }
+      tabs.querySelector('.copy-btn')?.remove();
+      body.replaceChildren();
+      body.scrollTop = 0;
+      if (name === 'Pretty') {
+        addCopyButton(tabs, () => JSON.stringify(value, null, 2), 'Copy JSON');
+        const tree = document.createElement('div');
+        tree.className = 'jtree log-args';
+        tree.appendChild(jsonNode(null, value));
+        body.appendChild(tree);
+      } else {
+        const pre = document.createElement('pre');
+        pre.className = 'raw';
+        pre.textContent = name === 'Raw' ? logText(d) : d.stack;
+        addCopyButton(tabs, pre.textContent, 'Copy ' + name.toLowerCase());
+        body.appendChild(pre);
+      }
+    }
+    const query = filterEl.value.trim().toLowerCase();
+    show(query && d.stack?.toLowerCase().includes(query) && !d.message?.toLowerCase().includes(query) ? 'Stack' : 'Pretty');
+    tabs.__markHits = (q) => {
+      for (const btn of buttons) {
+        const text = btn.textContent === 'Stack' ? d.stack : d.message;
+        btn.classList.toggle('has-hit', !!q && !!text?.toLowerCase().includes(q));
+      }
+    };
   }
 
   // -------------------------------------------------------------- sockets
@@ -1786,7 +1896,6 @@
     row.className = 'row socket-row';
     row.dataset.hay = `${socketLabel(d)} ${d.url || ''}`.toLowerCase();
     row.dataset.err = '0';
-    row.dataset.api = '1';
 
     const head = document.createElement('div');
     head.className = 'row-head';
@@ -1877,7 +1986,6 @@
     row.className = `row ${statusClass(d)}`;
     row.dataset.hay = `${d.method} ${d.url}`.toLowerCase();
     row.dataset.err = isError(d) ? '1' : '0';
-    row.dataset.api = isApi(d) || d.pending ? '1' : '0';
 
     const head = document.createElement('div');
     head.className = 'row-head';
@@ -2716,16 +2824,42 @@
   }
 
   // ------------------------------------------------------------ filtering
+  const levelButtons = new Map();
+  for (const [level, label] of Object.entries({ all: 'All', error: 'Error', warn: 'Warn', info: 'Info', log: 'Log', debug: 'Debug' })) {
+    const button = document.createElement('button');
+    button.className = 'log-filter log-level-' + level;
+    button.dataset.level = level;
+    const count = document.createElement('span');
+    button.append(label, count);
+    button.addEventListener('click', () => {
+      if (level === 'all') selectedLevels.clear();
+      else if (!selectedLevels.delete(level)) selectedLevels.add(level);
+      if (selectedLevels.size === levelButtons.size - 1) selectedLevels.clear();
+      applyFilter();
+      saveFilterFlags();
+    });
+    logLevels.appendChild(button);
+    levelButtons.set(level, { button, count });
+  }
+
+  const copyVisible = addCopyButton(logToolbar, () => {
+    // Use display order, including each occurrence behind a count badge.
+    return Array.from(listEl.querySelectorAll('.log-row'))
+      .filter((row) => row.style.display !== 'none')
+      .map((row) => formatLog(row.logData)).join('\n\n');
+  }, 'Copy all visible logs, including repeats', COPY_LOG_LIST_ICON);
+  const defaultPlaceholder = filterEl.placeholder;
+  const defaultEmptyHint = emptyEl.querySelector('.empty-hint').textContent;
+  const defaultFilterHint = filterEmptyEl.querySelector('.empty-hint').textContent;
+
   function applyFilter() {
     const qRaw = filterEl.value.trim();
     const q = qRaw.toLowerCase();
     const test = qRaw ? buildUrlTest(qRaw) : null;
-    const logLevel = logLevelFilterEl ? logLevelFilterEl.value : 'all';
-
-    if (logLevelFilterEl) {
-      logLevelFilterEl.hidden = currentScope !== 'console';
-    }
-
+    const consoleOnly = currentScope === 'console';
+    logToolbar.hidden = !consoleOnly;
+    const counts = { all: 0, error: 0, warn: 0, info: 0, log: 0, debug: 0 };
+    let logTotal = 0;
     let visibleCount = 0;
     for (const { data, el } of entries) {
       const isEntryLog = data.kind === 'log';
@@ -2742,19 +2876,14 @@
         else delete statusEl.dataset.hit;
       }
 
-      let matchesScope = true;
-      if (currentScope === 'api') {
-        matchesScope = !isEntryLog && el.dataset.api === '1';
-      } else if (currentScope === 'console') {
-        matchesScope = isEntryLog;
+      if (isEntryLog) {
+        logTotal++;
+        if (matchesText) {
+          counts.all++;
+          counts[data.level]++;
+        }
       }
-
-      let matchesLevel = true;
-      if (isEntryLog && currentScope === 'console' && logLevel !== 'all') {
-        matchesLevel = data.level === logLevel;
-      }
-
-      const matches = matchesText && matchesScope && matchesLevel;
+      const matches = matchesText && matchesScope(data, currentScope, selectedLevels);
 
       el.style.display = matches ? '' : 'none';
       if (matches) visibleCount++;
@@ -2781,14 +2910,25 @@
 
     // The badge otherwise keeps reading the unfiltered total, so filtering
     // 200 rows down to zero looked identical to the capture having died.
-    const noun = entries.length === 1 ? 'request' : 'requests';
-    countEl.textContent = visibleCount === entries.length ? `${entries.length} ${noun}` : `${visibleCount} of ${entries.length} ${noun}`;
+    if (consoleOnly) {
+      for (const [level, { button, count }] of levelButtons) {
+        const active = level === 'all' ? !selectedLevels.size : selectedLevels.has(level);
+        button.setAttribute('aria-pressed', String(active));
+        count.textContent = counts[level];
+      }
+      copyVisible.disabled = !visibleCount;
+    }
+    const total = consoleOnly ? logTotal : entries.length;
+    const noun = (consoleOnly ? 'log' : logTotal ? 'entry' : 'request');
+    const label = total === 1 ? noun : noun === 'entry' ? 'entries' : noun + 's';
+    countEl.textContent = (visibleCount === total ? '' : visibleCount + ' of ') + total + ' ' + label;
     filterEmptyEl.classList.toggle('visible', entries.length > 0 && visibleCount === 0);
   }
 
   let filterDebounce = null;
   function scheduleFilter() {
     clearTimeout(filterDebounce);
+    if (currentScope === 'console') copyVisible.disabled = true;
     filterDebounce = setTimeout(applyFilter, FILTER_DEBOUNCE_MS);
   }
 
@@ -2804,9 +2944,15 @@
     for (const btn of scopeBtns) {
       btn.classList.toggle('active', btn.dataset.scope === scope);
     }
-    if (logLevelFilterEl) {
-      logLevelFilterEl.hidden = currentScope !== 'console';
-    }
+    filterEl.placeholder = scope === 'console' ? 'Search logs…' : defaultPlaceholder;
+    emptyEl.querySelector('.empty-title').textContent = scope === 'console' ? 'No logs captured yet' : 'No requests captured yet';
+    filterEmptyEl.querySelector('.empty-title').textContent = scope === 'console' ? 'No logs match this filter' : 'No requests match this filter';
+    emptyEl.querySelector('.empty-hint').textContent = scope === 'console'
+      ? 'Reload the page to capture startup logs. Check Settings → Capture if you only see warnings and errors.'
+      : defaultEmptyHint;
+    filterEmptyEl.querySelector('.empty-hint').textContent = scope === 'console'
+      ? 'Clear the search and select All in the level filters.'
+      : defaultFilterHint;
     applyFilter();
     saveFilterFlags();
   }
@@ -2821,7 +2967,7 @@
     chrome.storage.local.set({
       netlensFilterFlags: {
         scope: currentScope,
-        logLevel: logLevelFilterEl ? logLevelFilterEl.value : 'all',
+        logLevels: [...selectedLevels],
       },
     });
   }
@@ -2829,17 +2975,15 @@
     chrome.storage.local.get(['netlensFilterFlags'], (res) => {
       const flags = res && res.netlensFilterFlags;
       if (!flags) return;
+      const levels = Array.isArray(flags.logLevels) ? flags.logLevels : [flags.logLevel];
+      for (const level of levels) {
+        if (level !== 'all' && levelButtons.has(level)) selectedLevels.add(level);
+      }
       if (flags.scope && ['all', 'api', 'console'].includes(flags.scope)) {
         setScope(flags.scope);
       }
-      if (logLevelFilterEl && flags.logLevel) logLevelFilterEl.value = flags.logLevel;
-      applyFilter();
     });
   } catch {}
-
-  if (logLevelFilterEl) {
-    logLevelFilterEl.addEventListener('change', () => { applyFilter(); saveFilterFlags(); });
-  }
 
   // ------------------------------------------------------------- ingest
   // Rows sit in send order, but responses land in any order and the page
@@ -2945,7 +3089,7 @@
     pulse();
     scheduleDiagUpdate();
     if (pinned) {
-      const lastEntry = currentSession.entries[currentSession.entries.length - 1];
+      const lastEntry = currentSession.entries.findLast(({ el }) => !el.hidden && el.style.display !== 'none');
       if (lastEntry) lastEntry.el.scrollIntoView({ block: 'nearest', behavior: 'instant' });
     }
     if (currentRevealContext && revealPanel && !revealPanel.hidden) {
@@ -3294,6 +3438,7 @@
       filterEl.value = '';
       setScope('all');
     }
+    if (entry.el.hidden && entry.el.logLeader) entry.el.logLeader.repeatButton.click();
     // Slide panels sit above the list and would cover the row being shown.
     let closing = false;
     for (const p of slidePanels) {

@@ -1,5 +1,12 @@
 # Changelog
 
+## 7.9
+
+- Copy a full console log from its row, including captured arguments, millisecond timestamp, source and stack trace when available. The clipboard icon beside Console copies all matching occurrences.
+- Filter by multiple log levels with live counts. Expand a repeat count to see individual timestamps.
+- Inspect logs in Pretty, Raw and Stack views, each with its own copy action.
+- Choose Standard, Deep or Extended object capture in Settings → Capture. Truncated logs show which limit was reached.
+
 ## 7.8
 
 - Settings now groups controls under General, Capture, Toasts and AI. The Done button and automatic save notice stay visible as you scroll.
